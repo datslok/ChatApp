@@ -128,6 +128,12 @@
   ],
   "changes": [
     {
+      "date": "2026-11-30",
+      "items": [
+        "🎙️ Choosing a microphone in Settings → Voice & audio works again, even when Windows has another one selected"
+      ]
+    },
+    {
       "date": "2026-11-27",
       "items": [
         "📞 Calls ring only where you are: at your PC when you're using it, on your phone when you're away from the PC (Settings → Notifications sets how soon that is), not on both at once. Come back to the PC while it rings, and it rings there too",

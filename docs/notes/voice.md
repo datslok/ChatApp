@@ -79,6 +79,16 @@ The microphone goes through Web Audio before LiveKit sends it, in this order:
 The AudioContext runs at 48 kHz for RNNoise and DeepFilterNet. Voice settings are kept in the browser (localStorage
 "voiceSettings").
 
+### Choosing the microphone
+
+`openMic` asks for the chosen one with `deviceId: { exact }`. If it's gone (`OverconstrainedError` or `NotFoundError`:
+unplugged, or new device ids after the permission was given again), it asks again with no device (the default) and
+warns in the console. It also warns if the track's `getSettings().deviceId` isn't the chosen one.
+
+- Why: until 2026-11-30 it was `{ ideal }`. Chromium weighs an ideal device against the other wishes (echo
+  cancellation, gain, noise suppression), and on Windows (the Windows app's WebView2 too) it often took the Windows
+  default instead, so the list did nothing.
+
 ### The low cut
 
 Code: voice.js, "The low cut". Since 2026-11-24, always on (not a setting), on PCs.

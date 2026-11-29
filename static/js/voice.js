@@ -322,19 +322,32 @@ async function openMic() {
   // "On" uses RNNoise (if it loaded), and then not the browser's own suppression as well: two
   // filters in a row can make voices sound watery. "Light" is the browser's own only.
   const useRnnoise = !useStrong && (choice === "on" || choice === "strong") && denoiser !== null;
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: {
-      // "ideal": this one if it's there, otherwise the default (if it was unplugged).
-      deviceId: voiceSettings.inputDevice ? { ideal: voiceSettings.inputDevice } : undefined,
-      // The browser's own clean-up: no echo of the others from your speakers, an even volume,
-      // and (unless it's off or an AI filter does it) less steady background noise like fans and hum.
-      // The even volume ("automatic gain") works before our filters, so in pauses it turns the
-      // background up for them to fight. With DeepFilterNet its own leveller does that job after it.
-      echoCancellation: true,
-      noiseSuppression: choice !== "off" && !useStrong && !useRnnoise,
-      autoGainControl: !useStrong,
-    },
-  });
+  const audio = {
+    // The browser's own clean-up: no echo of the others from your speakers, an even volume,
+    // and (unless it's off or an AI filter does it) less steady background noise like fans and hum.
+    // The even volume ("automatic gain") works before our filters, so in pauses it turns the
+    // background up for them to fight. With DeepFilterNet its own leveller does that job after it.
+    echoCancellation: true,
+    noiseSuppression: choice !== "off" && !useStrong && !useRnnoise,
+    autoGainControl: !useStrong,
+  };
+  const chosen = voiceSettings.inputDevice;
+  let stream;
+  try {
+    // "exact": the chosen microphone or nothing. ("ideal" let Chromium weigh it against the wishes
+    // above, and on Windows it often took the Windows default instead, whatever was chosen.)
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: chosen ? { ...audio, deviceId: { exact: chosen } } : audio,
+    });
+  } catch (error) {
+    // Not there (unplugged, or the browser gave the devices new ids): the default instead.
+    // Anything else (refused, say) is a real failure.
+    if (!chosen || !["OverconstrainedError", "NotFoundError"].includes(error.name)) throw error;
+    console.warn("The chosen microphone isn't there, using the default:", error);
+    stream = await navigator.mediaDevices.getUserMedia({ audio });
+  }
+  const got = stream.getAudioTracks()[0]?.getSettings().deviceId;
+  if (chosen && got && got !== chosen) console.warn("Asked for microphone", chosen, "but got", got);
   closeMic();  // another microphone was open (switching devices): close that one first
   micStream = stream;
   micSource = context.createMediaStreamSource(stream);
