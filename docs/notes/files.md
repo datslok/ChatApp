@@ -127,6 +127,24 @@ Since 2026-10-19, the user's wish: the player greys out the volume of a silent v
 - Phone: VideoScreen's `audio` prop (MessageText.js and ChatInfoScreen.js pass `file.audio !== false`) fades
   them, with pointerEvents "none".
 
+### HEVC to H.264
+
+Since 2026-12-05: a friend's PC showed a phone's HEVC video as a black box (the sound and length were there).
+
+- **Why:** Edge, Chrome and WebView2 decode HEVC only with Windows' paid "HEVC Video Extensions"; phones have it
+  in hardware. `Get-AppxPackage *HEVC*` on a PC shows whether it's there.
+- **How:** `repack_video` asks `video_picture` (ffprobe, JSON: codec_name, color_transfer) first. An MP4 whose
+  codec is in `NEEDS_H264` is re-encoded: `libx264 -preset veryfast -crf 20 -pix_fmt yuv420p`, sound copied.
+  Re-encoding turns the picture by its rotation note, so the result is upright with no note.
+- **HDR** (`HDR_TRANSFERS`: smpte2084, arib-std-b67) is tone-mapped to SDR BT.709 by `TONEMAP` (zscale and
+  tonemap hable; Gyan's build has both). Browsers can't show HDR in H.264, so HDR is lost by choice.
+- **Time:** the server took 5.2 s for a 10 s 1080p clip (i7-6700HQ), and the file went from 16.4 to 8.0 MB.
+  During an upload a re-encode may take 80 s (Cloudflare gives up after 100); then the original stays.
+- **`attachments.codec_checked`:** 1 once the picture plays everywhere (or the long try was made). Uploads set
+  it with `needs_h264` after re-packing; `repack_old_videos` re-encodes MP4s at 0 with 600 s, once each.
+- **AV1** is not converted. On 2026-12-05 the server held 99 MP4s: 54 AV1, 33 H.264, 12 HEVC (none HDR). Edge also
+  needs Windows' (free, usually preinstalled) AV1 Video Extension: add `"av1"` to `NEEDS_H264` if one is black.
+
 ## Removing metadata
 
 files.py, "Removing metadata"; since 2026-11-15, the user's wish, after an iPhone photo showed its street

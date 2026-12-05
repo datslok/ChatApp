@@ -553,6 +553,11 @@ if "audio" not in table_columns("attachments"):
     # A video's sound (has_audio): 1 has some, 0 is silent, NULL not known (yet: repack_old_videos asks).
     with db:
         db.execute("ALTER TABLE attachments ADD COLUMN audio INTEGER")
+if "codec_checked" not in table_columns("attachments"):
+    # 1 once an MP4's picture is known to play everywhere: not HEVC, or re-encoded to H.264 (or tried with
+    # the long time limit). Videos from before are 0, checked once by repack_old_videos.
+    with db:
+        db.execute("ALTER TABLE attachments ADD COLUMN codec_checked INTEGER NOT NULL DEFAULT 0")
 
 # Several files per message: from before, when a message had at most one file, in messages.attachment_id.
 # That's a "one-to-many" relationship now, so the reference is turned around: each file says which

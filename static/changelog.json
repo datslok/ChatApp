@@ -14,7 +14,7 @@
         "Pin a message: hover over it and click 📌. The 📌 at the top of a channel, DM or group lists its pinned messages (up to 100), with Jump and Unpin. Anyone can pin and unpin. It asks first, so nothing gets pinned by mistake (Shift+click skips the question)",
         "@name mentions someone, @everyone mentions everybody: they get a notification and a red count",
         "Type :name for emoji suggestions (↑↓ to choose, Enter or Tab to pick), or use the 😀 button (it only offers emoji your device can draw). Messages with only emoji show them big",
-        "Pictures, videos and files up to 95 MB: the + button, drag and drop, or paste. Up to 10 at once, sent together in one message (pictures and videos as a grid). Click a picture to see it big: zoom with the mouse wheel or a pinch, drag it around, double-click for its real size, and ‹ › or the arrow keys go through the others in the message (on a phone, pinch and swipe). Videos (MP4 and WebM) play right in the chat, with play, a time bar, volume and fullscreen along the bottom (click to play or pause, double-click for fullscreen; then space, ← →, M and F). They start at 30% volume, and each one remembers where you left its volume",
+        "Pictures, videos and files up to 95 MB: the + button, drag and drop, or paste. Up to 10 at once, sent together in one message (pictures and videos as a grid). Click a picture to see it big: zoom with the mouse wheel or a pinch, drag it around, double-click for its real size, and ‹ › or the arrow keys go through the others in the message (on a phone, pinch and swipe). Videos (MP4 and WebM) play right in the chat on every device (a phone's HEVC video is turned into a format every PC can play), with play, a time bar, volume and fullscreen along the bottom (click to play or pause, double-click for fullscreen; then space, ← →, M and F). They start at 30% volume, and each one remembers where you left its volume",
         "Photos and videos you send lose their hidden details (where and when they were taken, which phone took them), so nobody who downloads them can see where you were. The picture itself stays exactly the same. Other files (PDFs, documents...) are sent as they are",
         "Each chat keeps its own half-written message and files: switch to another chat and back, and they're still waiting there",
         "GIFs: the GIF button next to the text box (on phones: the smiley, then the GIF tab). Type to search (from GIPHY), or pick one of the trending ones, and click one to send it (as a reply, if you're replying). Esc closes it",
@@ -127,6 +127,12 @@
     }
   ],
   "changes": [
+    {
+      "date": "2026-12-05",
+      "items": [
+        "🎬 Videos filmed on a phone no longer play as a black box on some PCs: the server turns them into a format every PC can play, and has done the same to the ones already sent"
+      ]
+    },
     {
       "date": "2026-11-30",
       "items": [

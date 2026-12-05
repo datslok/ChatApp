@@ -2,6 +2,7 @@
 metadata from pictures and videos."""
 
 import asyncio
+import json
 import os
 import secrets
 import shutil
@@ -69,6 +70,24 @@ mark_old_videos()
 # and sound, copied as they are ("-c copy", nothing re-encoded: a second or two, no quality lost), into
 # an ordinary file with the length and index at the start ("+faststart", which also lets a video begin
 # playing before it's all downloaded). If ffmpeg isn't installed, or fails on a file, the original stays.
+#
+# One kind of picture is re-encoded instead: HEVC (H.265), which many phones film in. Phones play it, but
+# on Windows the browsers (and the Windows app's WebView2) borrow Windows' own decoder, which is only there
+# with the paid "HEVC Video Extensions": without it the video is a black box. So an HEVC picture becomes
+# H.264, which plays everywhere (a few seconds for a short clip, and often a smaller file). An HDR one
+# (much brighter whites, 10-bit colour) is "tone-mapped" to ordinary SDR on the way, or it would look grey
+# and washed out: browsers can't show HDR in H.264 anyway.
+
+# Picture codecs some of our devices can't play, re-encoded to H.264; colour transfers that mean HDR
+# (PQ, used by HDR10 and Dolby Vision, and HLG).
+NEEDS_H264 = {"hevc"}
+HDR_TRANSFERS = {"smpte2084", "arib-std-b67"}
+# HDR to SDR, as ffmpeg filters, one after the other: zscale turns the picture into linear light (npl:
+# how bright "white" is, 100 nits), in floating point; then into the ordinary BT.709 colours; tonemap
+# squeezes the bright range down ("hable" keeps highlights' detail; desat=0 keeps their colour); and
+# zscale turns it back into ordinary video (BT.709, TV range, 8-bit 4:2:0).
+TONEMAP = ("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,"
+           "zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
 
 def find_ffmpeg():
     """ffmpeg's path, or None. On our PATH, or else on the PATH as Windows has it now: a program keeps
@@ -95,23 +114,40 @@ if FFMPEG is None:
     print("ffmpeg isn't installed: uploaded videos are kept as they are (see docs/guides/development.md, \"Videos\").", flush=True)
 
 
-def repack_video(path, content_type):
-    """Re-pack the video at `path` in place (see above). True if it was replaced. Slow-ish (it runs a
-    program), so it's called in a background thread."""
+def repack_video(path, content_type, convert_timeout=80):
+    """Re-pack the video at `path` in place, or re-encode an HEVC one (see above). True if it was
+    replaced. Slow-ish (it runs a program), so it's called in a background thread. `convert_timeout`:
+    seconds a re-encode may take; 80 during an upload, which Cloudflare gives up on after 100."""
     if FFMPEG is None:
         return False
     container = "mp4" if content_type == "video/mp4" else "webm"
     temporary = path.with_name(path.name + ".repack")
+    picture = video_picture(path) if container == "mp4" else None  # (a WebM can't hold HEVC)
+    convert = picture is not None and picture.get("codec_name") in NEEDS_H264
+    command = [FFMPEG, "-v", "error", "-y", "-i", str(path), "-map", "0:v", "-map", "0:a?"]
+    if convert:
+        if picture.get("color_transfer") in HDR_TRANSFERS:
+            command += ["-vf", TONEMAP]
+        # libx264: the H.264 encoder. veryfast: quick, for a slightly bigger file; crf 20: the quality
+        # (lower is better, 23 the default; 20 looks like the original); yuv420p: 8-bit colour, which
+        # every player can show. The sound is copied as it is. Which way up it is: ffmpeg turns the
+        # picture itself when re-encoding, so it's upright with no rotation note.
+        command += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "copy"]
+    else:
+        command += ["-c", "copy"]
     # -map_metadata -1: none of the file's notes are copied (where and when it was filmed, the phone; see
     # "Removing metadata"). Which way up it is isn't one of them (it's "side data"), so that stays.
-    command = [FFMPEG, "-v", "error", "-y", "-i", str(path), "-map", "0:v", "-map", "0:a?", "-c", "copy",
-               "-map_metadata", "-1"]
+    command += ["-map_metadata", "-1"]
     if container == "mp4":
         command += ["-movflags", "+faststart"]
     command += ["-f", container, str(temporary)]
     try:
-        # A list, never one string through a shell: the path can't be read as a command. 60 s at most.
-        result = subprocess.run(command, capture_output=True, timeout=60)
+        # A list, never one string through a shell: the path can't be read as a command. Copying: 60 s
+        # at most.
+        result = subprocess.run(command, capture_output=True, timeout=convert_timeout if convert else 60)
+        if convert and result.returncode == 0:
+            print(f"Re-encoded {path.name} from {picture.get('codec_name')} to H.264"
+                  f"{' (HDR tone-mapped)' if '-vf' in command else ''}.", flush=True)
         if result.returncode == 0 and temporary.stat().st_size > 0 and is_video(temporary, content_type):
             os.replace(temporary, path)  # swaps the file in one go: nobody ever gets half of one
             return True
@@ -146,6 +182,27 @@ def has_audio(path):
     if result.returncode != 0:
         return None
     return result.stdout.strip() != b""
+
+
+def video_picture(path):
+    """The video's (first) picture track, as ffprobe describes it: {"codec_name": "hevc",
+    "color_transfer": "smpte2084"}, the second only if the file says. None if we can't tell."""
+    if FFPROBE is None:
+        return None
+    command = [FFPROBE, "-v", "error", "-select_streams", "v:0", "-show_entries",
+               "stream=codec_name,color_transfer", "-of", "json", str(path)]
+    try:
+        result = subprocess.run(command, capture_output=True, timeout=30)
+        streams = json.loads(result.stdout).get("streams") if result.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired, ValueError):  # (ValueError: not JSON after all)
+        return None
+    return streams[0] if streams else None
+
+
+def needs_h264(path):
+    """Is this video's picture one some devices can't play (see NEEDS_H264)?"""
+    picture = video_picture(path)
+    return picture is not None and picture.get("codec_name") in NEEDS_H264
 
 
 def mp4_is_fragmented(path):
@@ -375,6 +432,17 @@ async def repack_old_videos():
         if audio is not None:
             with db:
                 db.execute("UPDATE attachments SET audio = ? WHERE id = ?", (int(audio), file_id))
+    # And MP4s not yet known to play everywhere (from before HEVC was re-encoded, or an upload's re-encode
+    # ran out of time): re-encoded with 10 minutes to do it, tried once.
+    rows = db.execute("SELECT id FROM attachments WHERE content_type = 'video/mp4' AND codec_checked = 0").fetchall()
+    for (file_id,) in rows:
+        path = UPLOAD_DIR / file_id
+        if path.exists() and await asyncio.to_thread(needs_h264, path):
+            if await asyncio.to_thread(repack_video, path, "video/mp4", 600):
+                with db:
+                    db.execute("UPDATE attachments SET size = ? WHERE id = ?", (path.stat().st_size, file_id))
+        with db:
+            db.execute("UPDATE attachments SET codec_checked = 1 WHERE id = ?", (file_id,))
     for season in SEASONS:
         path = SEASONAL_DIR / season["video"]
         if path.is_file() and await asyncio.to_thread(mp4_is_fragmented, path):
@@ -464,15 +532,17 @@ async def upload(request: Request, filename: str):
     repacked = content_type in VIDEO_TYPES and FFMPEG is not None
     if repacked and await asyncio.to_thread(repack_video, UPLOAD_DIR / file_id, content_type):
         size = (UPLOAD_DIR / file_id).stat().st_size
+    # Still HEVC (the re-encode ran out of time or failed)? Then the next start tries again, with longer.
+    codec_checked = repacked and not await asyncio.to_thread(needs_h264, UPLOAD_DIR / file_id)
     # And whether it has sound (see has_audio; None: not known, asked again at the next start).
     audio = await asyncio.to_thread(has_audio, UPLOAD_DIR / file_id) if content_type in VIDEO_TYPES else None
 
     with db:
         db.execute(
-            "INSERT INTO attachments (id, filename, content_type, size, uploader_id, repacked, audio, cleaned)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO attachments (id, filename, content_type, size, uploader_id, repacked, audio, cleaned,"
+            " codec_checked) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (file_id, filename, content_type, size, user_id, int(repacked), None if audio is None else int(audio),
-             int(content_type in IMAGE_TYPES or repacked)),
+             int(content_type in IMAGE_TYPES or repacked), int(codec_checked)),
         )
     return {"id": file_id}
 

@@ -1,6 +1,7 @@
 """Files: uploads and who may download them, pictures and videos vs other files, profile pictures and
 banners, and custom emoji."""
 import io
+import json
 import shutil
 import subprocess
 
@@ -75,8 +76,9 @@ def test_a_video_must_really_be_one(server, channel):
         assert ws.wait_for("message")["file"]["video"] is False
 
 
-def made_video(tmp_path, name, sound):
-    """A real one-second MP4 made by ffmpeg: a blue picture, with a tone or without any sound."""
+def made_video(tmp_path, name, sound, encode=("-pix_fmt", "yuv420p")):
+    """A real one-second MP4 made by ffmpeg: a blue picture, with a tone or without any sound, encoded
+    with `encode` (H.264 unless it says otherwise)."""
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
         pytest.skip("ffmpeg isn't installed")
@@ -84,9 +86,56 @@ def made_video(tmp_path, name, sound):
     command = [ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=blue:s=160x120:d=1"]
     if sound:
         command += ["-f", "lavfi", "-i", "sine=frequency=440:duration=1"]
-    command += ["-pix_fmt", "yuv420p", "-shortest", str(path)]
+    command += [*encode, "-shortest", str(path)]
     subprocess.run(command, check=True)
     return path.read_bytes()
+
+
+def picture_track(path):
+    """The video's picture as ffprobe sees it: {"codec_name": ..., "pix_fmt": ..., ...}."""
+    result = subprocess.run([shutil.which("ffprobe"), "-v", "error", "-select_streams", "v:0", "-show_entries",
+                             "stream=codec_name,pix_fmt,width,height,color_transfer:stream_side_data=rotation",
+                             "-of", "json", str(path)], capture_output=True, check=True)
+    return json.loads(result.stdout)["streams"][0]
+
+
+HEVC = ("-c:v", "libx265", "-x265-params", "log-level=error", "-tag:v", "hvc1")
+
+
+def test_an_hevc_video_becomes_h264_and_stays_upright(server, channel, tmp_path):
+    # Phones film in HEVC, which Windows can't play without a paid extension (a black box). And phones
+    # film sideways, with a note saying which way up: re-encoding turns the picture itself instead.
+    plain = tmp_path / "plain.mp4"
+    plain.write_bytes(made_video(tmp_path, "made.mp4", sound=True, encode=(*HEVC, "-pix_fmt", "yuv420p")))
+    phone = tmp_path / "phone.mp4"
+    subprocess.run([shutil.which("ffmpeg"), "-v", "error", "-y", "-display_rotation", "90", "-i", str(plain),
+                    "-c", "copy", str(phone)], check=True)
+    assert picture_track(phone)["codec_name"] == "hevc"
+    a = server.person()
+    file_id, _ = sent_picture(a, channel, phone.read_bytes(), "video/mp4", "phone.mp4")
+    sent = tmp_path / "sent.mp4"
+    sent.write_bytes(a.get(f"/uploads/{file_id}").body)
+    track = picture_track(sent)
+    assert track["codec_name"] == "h264" and track["pix_fmt"] == "yuv420p"
+    assert (track["width"], track["height"]) == (120, 160) and not track.get("side_data_list")  # turned
+    assert subprocess.run([shutil.which("ffprobe"), "-v", "error", "-select_streams", "a", "-show_entries",
+                           "stream=codec_name", "-of", "csv=p=0", str(sent)],
+                          capture_output=True, check=True).stdout.strip() == b"aac"  # the sound kept
+
+
+def test_an_hdr_video_is_tone_mapped_to_sdr(server, channel, tmp_path):
+    # (libx265 takes the colour tags in its own parameters: HDR10's colours, PQ brightness.)
+    hdr = made_video(tmp_path, "hdr.mp4", sound=False, encode=(
+        "-c:v", "libx265", "-x265-params", "log-level=error:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc",
+        "-tag:v", "hvc1", "-pix_fmt", "yuv420p10le"))
+    assert picture_track(tmp_path / "hdr.mp4")["color_transfer"] == "smpte2084"
+    a = server.person()
+    file_id, _ = sent_picture(a, channel, hdr, "video/mp4", "hdr.mp4")
+    sent = tmp_path / "sent.mp4"
+    sent.write_bytes(a.get(f"/uploads/{file_id}").body)
+    track = picture_track(sent)
+    assert track["codec_name"] == "h264" and track["pix_fmt"] == "yuv420p"
+    assert track.get("color_transfer") == "bt709"
 
 
 def test_a_video_says_whether_it_has_sound(server, channel, tmp_path):
