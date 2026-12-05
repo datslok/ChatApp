@@ -1,8 +1,8 @@
-"""Make the key pair the server signs push notifications with (VAPID), once, for .env.
+"""Make the key pair the server signs push notifications with (VAPID), once, for data/.env.
 
     python tools/make_vapid_keys.py
 
-Prints two lines to put in .env (the server's) or dev.env. The push services (Google's, Apple's,
+Prints two lines to put in data/.env (the server's) or dev/settings.env. The push services (Google's, Apple's,
 Mozilla's) only deliver a push to a subscription if it's signed with the private key belonging to
 the public key the browser subscribed with: so nobody else can send our users notifications.
 

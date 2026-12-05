@@ -116,8 +116,8 @@ FOREGROUND_SERVICE_MICROPHONE/CAMERA/MEDIA_PLAYBACK/MEDIA_PROJECTION, and the se
 
 ### Developing calls
 
-`voice.ps1 -Dev` listens on 127.0.0.1:7880 (`adb reverse tcp:7880 tcp:7880`) and UDP 7882 on the LAN address
-(same Wi-Fi; this PC's firewall allows livekit-server.exe).
+`scripts\voice.ps1 -Dev` listens on 127.0.0.1:7880 (`adb reverse tcp:7880 tcp:7880`) and UDP 7882 on the LAN address
+(same Wi-Fi; this PC's firewall allows `external\livekit\livekit-server.exe`).
 
 ## Push notifications (FCM)
 
@@ -127,10 +127,10 @@ Since 2026-10-15. See [notifications.md](notifications.md) for the server's push
 
 - Firebase project `chatapp-e2944` (my Google account, Spark plan, no Analytics or Gemini).
 - `mobile/google-services.json` (app.json `googleServicesFile`; it has both the release and dev apps) and the
-  service account key `firebase-key.json` in the repo folder (config.py's `FIREBASE_KEY_FILE`), both git-ignored.
-  The key goes with export/import/backup.ps1.
-- The real server has had the key since 2026-10-15 (`C:\ChatApp\firebase-key.json`, the default path; checked
-  2026-11-15). A new server gets it with the rest of the data (export/import).
+  service account key `firebase-key.json` in the data folder (config.py's `FIREBASE_KEY_FILE`: `data/` on the
+  server, `dev/` on the dev PC), both git-ignored. The key goes with export/import/backup.ps1.
+- The real server has had the key since 2026-10-15 (checked 2026-11-15; `C:\ChatApp\data\firebase-key.json` since
+  the move to `data/`). A new server gets it with the rest of the data (export/import).
 
 ### The server side
 

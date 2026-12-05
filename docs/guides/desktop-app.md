@@ -47,8 +47,8 @@ restarts, or after their call; the others at their next start).
    npm run tauri build
    ```
 3. Copy `ChatApp_<version>_x64-setup.exe` and its `.sig` from
-   `desktop\src-tauri\target\release\bundle\nsis\` into `releases\` (in the project folder).
-4. Write `releases\latest.json` (what the apps and the download page read):
+   `desktop\src-tauri\target\release\bundle\nsis\` into `dev\releases\` (in the project folder).
+4. Write `dev\releases\latest.json` (what the apps and the download page read):
    ```json
    {
      "version": "0.1.9",
@@ -65,8 +65,8 @@ restarts, or after their call; the others at their next start).
    git add desktop; git commit -m "Desktop app 0.1.9: ..."
    .\scripts\release-upload.ps1
    ```
-   It copies the installer and `latest.json` into the server's `releases\`, deletes the older versions
-   there and in your own `releases\` (the apps only ever update upwards; the nightly backup keeps every
+   It copies the installer and `latest.json` into the server's `data\releases\`, deletes the older versions
+   there and in your own `dev\releases\` (the apps only ever update upwards; the nightly backup keeps every
    version), and then runs `deploy.ps1`, whose restart makes open apps look for the new version.
 
 **Testing the update window** (what people see while the app updates): in `desktop\`, make a file

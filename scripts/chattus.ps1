@@ -1,18 +1,18 @@
 # Runs Chattus, the chat's AI bot (chattus.py). Needs the chat and llama-server (llama.ps1) running.
 #
-#   .\chattus.ps1         the real chat (port 8000), with CHATTUS_PASSWORD and LLAMA_API_KEY from .env
-#   .\chattus.ps1 -Dev    the development chat (start.ps1, port 8001), with dev-chattus.env; the model
+#   .\scripts\chattus.ps1         the real chat (port 8000), with CHATTUS_PASSWORD and LLAMA_API_KEY from data\.env
+#   .\scripts\chattus.ps1 -Dev    the development chat (start.ps1, port 8001), with dev\chattus.env; the model
 #                         comes from the server through an SSH tunnel (docs/guides/ai-bot.md, "Optional: an AI bot")
 #
 # Stop it with Ctrl+C.
 #
 # On the server PC, a scheduled task starts it at boot (see scripts\server\install.ps1), with
-# -LogFile logs\bot.log: then there's no window, and everything it prints goes to that file.
+# -LogFile data\logs\bot.log: then there's no window, and everything it prints goes to that file.
 
 param([switch]$Dev, [string]$LogFile)
 
-# Work from the folder this script is in, wherever it was started from.
-Set-Location $PSScriptRoot
+# Work from the project folder (one up from scripts\), wherever it was started from.
+Set-Location (Split-Path $PSScriptRoot)
 
 # The Python to use: the server PC's .venv (scripts\server\install.ps1 makes it), or else the "chatapp"
 # conda environment (this development PC).
@@ -24,7 +24,7 @@ if (Test-Path .venv\Scripts\python.exe) {
 }
 
 # -u: print straight away (not in chunks), so the log is always up to date.
-$arguments = if ($Dev) { "-u chattus.py --chat http://127.0.0.1:8001 --env dev-chattus.env" } else { "-u chattus.py" }
+$arguments = if ($Dev) { "-u chattus.py --chat http://127.0.0.1:8001 --env dev\chattus.env" } else { "-u chattus.py" }
 
 if (-not $LogFile) {
     & $python $arguments.Split(" ")

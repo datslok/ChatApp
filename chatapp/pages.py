@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from chatapp.config import LANDING_HOST, PUBLIC_URL, RELEASES_DIR
+from chatapp.config import LANDING_HOST, PUBLIC_URL, RELEASES_DIR, SEASONAL_DIR
 from chatapp.sessions import current_user, unverified_user
 
 router = APIRouter()
@@ -67,11 +67,10 @@ async def reset_page():
 #
 # A seasonal easter egg: during a season (Halloween in October, ...) a small emoji sits on the corner
 # of your own picture at the bottom left, and clicking it plays that season's video. The videos aren't
-# in git (they're big, and may be someone else's work): they're in the git-ignored seasonal/ folder on
-# the server, copied there with scripts/seasonal-upload.ps1. A season whose video isn't there doesn't
-# show at all, so a copy of the chat without the videos has no easter egg.
+# in git (they're big, and may be someone else's work): they're in the data folder's seasonal/ (config's
+# SEASONAL_DIR) on the server, copied there with scripts/seasonal-upload.ps1. A season whose video isn't
+# there doesn't show at all, so a copy of the chat without the videos has no easter egg.
 
-SEASONAL_DIR = Path("seasonal")
 SEASONS = [
     # Its name, the months it lasts (1-12), what sits on your picture (an emoji, or "image": a picture in
     # static/seasonal/, worn on top like a hat), and its video's file name in seasonal/.

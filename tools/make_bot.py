@@ -6,8 +6,8 @@ its profile picture. It has no email (nobody needs to reset its password: run th
 It's marked as a bot (users.is_bot), which lets a mention invite it into a DM between two people.
 
 Run it from the project folder:
-    python tools/make_bot.py                       # the real chat: chat.db, uploads/, .env
-    python tools/make_bot.py --db dev.db --uploads dev-uploads --env dev-chattus.env   # development
+    python tools/make_bot.py                       # the real chat: data/chat.db, data/uploads/, data/.env
+    python tools/make_bot.py --data dev --env dev/chattus.env   # development
 
 Running it again gives the account a new password (and the picture again, if it has none).
 """
@@ -22,15 +22,18 @@ from PIL import Image
 
 parser = argparse.ArgumentParser(description="Make the AI bot's account, or give it a new password.")
 parser.add_argument("--name", default="Chattus", help="the bot's username (default: Chattus)")
-parser.add_argument("--db", default="chat.db", help="which database (default: chat.db, the real chat)")
-parser.add_argument("--uploads", default="uploads", help="the uploads folder (default: uploads, the real chat's)")
-parser.add_argument("--env", default=".env", help="the file to write CHATTUS_PASSWORD into (default: .env)")
+parser.add_argument("--data", default="data", help="the chat's data folder, with chat.db and uploads/ (default: "
+                                                    "data, the real chat; dev for development)")
+parser.add_argument("--env", default="data/.env", help="the file to write CHATTUS_PASSWORD into (default: data/.env)")
 parser.add_argument("--picture", default="icon/chattuschattus_square.png", help="the profile picture")
 args = parser.parse_args()
 if not Path(args.picture).exists():  # checked first, so a wrong path changes nothing
     raise SystemExit(f"There's no picture {args.picture} (run this from the project folder).")
+database = Path(args.data) / "chat.db"
+if not database.exists():  # (connecting would make an empty one)
+    raise SystemExit(f"There's no {database}: start the chat once first, so it makes the database.")
 
-db = sqlite3.connect(args.db)
+db = sqlite3.connect(database)
 # users.is_bot marks the account as the bot (a mention can invite it into a DM). The server adds the
 # column when it starts; add it here too, in case this runs before the server got the new code.
 if "is_bot" not in [column[1] for column in db.execute("PRAGMA table_info(users)")]:
@@ -44,17 +47,17 @@ with db:
     if row is None:
         cursor = db.execute("INSERT INTO users (username, password_hash, is_bot) VALUES (?, ?, 1)", (args.name, password_hash))
         user_id, avatar_id = cursor.lastrowid, None
-        print(f"Made the account {args.name} (id {user_id}) in {args.db}.")
+        print(f"Made the account {args.name} (id {user_id}) in {database}.")
     else:
         user_id, avatar_id = row
         db.execute("UPDATE users SET password_hash = ?, is_bot = 1 WHERE id = ?", (password_hash, user_id))
         db.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))  # logins with the old password end
-        print(f"{args.name} (id {user_id}) in {args.db} has a new password.")
+        print(f"{args.name} (id {user_id}) in {database} has a new password.")
 
 # The profile picture: shrunk to 256 x 256 and saved as WebP, the way the page saves people's own
 # (under a random name in uploads/avatars, which the server serves to logged-in people).
 if avatar_id is None:
-    folder = Path(args.uploads) / "avatars"
+    folder = Path(args.data) / "uploads" / "avatars"
     folder.mkdir(parents=True, exist_ok=True)
     avatar_id = secrets.token_urlsafe(16) + ".webp"
     with Image.open(args.picture) as picture:

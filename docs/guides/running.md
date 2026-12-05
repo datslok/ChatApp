@@ -6,8 +6,8 @@ From your own PC, after committing your changes:
 
 ```powershell
 .\scripts\deploy.ps1          # pushes to GitHub if needed, then updates the server and restarts the chat
-.\scripts\deploy.ps1 -Voice   # also restart LiveKit (after changing voice.ps1 or livekit.yaml); ends ongoing calls
-.\scripts\deploy.ps1 -AI      # also restart the AI bot's llama-server (after changing llama.ps1)
+.\scripts\deploy.ps1 -Voice   # also restart LiveKit (after changing scripts\voice.ps1 or livekit.yaml); ends ongoing calls
+.\scripts\deploy.ps1 -AI      # also restart the AI bot's llama-server (after changing scripts\llama.ps1)
 ```
 
 The AI bot (if you set it up) restarts with every update, so it always runs the newest `chattus.py`.
@@ -25,6 +25,19 @@ Both fetch the newest code from GitHub, install any new packages and restart the
 Open pages and apps reload themselves within a few seconds after an update that changed the page:
 nobody needs to press F5. Someone in a call, with files waiting to be sent, or editing a message gets
 the new version once they're done; a half-typed message is kept.
+
+**A server set up before December 2026** keeps its data beside the code (`chat.db`, `uploads\`, `.env`
+in `C:\ChatApp`). Newer code wants it in `data\` (and LiveKit and llama in `external\`), so move it once, on
+the server in a PowerShell window of your own, as administrator:
+
+```powershell
+cd C:\ChatApp; git pull; .\scripts\server\move-to-data.ps1
+```
+
+It asks for your Windows password (the scheduled tasks run as you), points the tasks at the new paths, stops the
+chat for under a minute, moves everything (`.env` last) and starts it again. Don't bring this one update over with
+`deploy.ps1`: the old `update.ps1` would restart the tasks at paths that no longer exist. Afterwards `deploy.ps1`
+works as before, and refuses to restart anything on a server that hasn't moved yet.
 
 If your internet provider changes your home's public IP address, restart voice
 (`.\scripts\deploy.ps1 -Voice`, or restart the server): LiveKit looks up the address when it starts.
@@ -92,13 +105,13 @@ the server itself, in PowerShell as administrator.
 # Is everything running? (ChatApp, voice, AI and bot: Running. ChatApp backup: Ready.)
 Get-ScheduledTask ChatApp*
 
-# The logs. chat.log: starts, errors and connections; chat.out.log, since the chat's last start: every
+# The logs, in data\logs\. chat.log: starts, errors and connections; chat.out.log, since the chat's last start: every
 # request, and what the chat itself writes (each push: sent or not, and why; emails without SMTP_HOST); voice.log: LiveKit;
 # ai.log: llama-server (the AI bot's model); bot.log: what the bot answered, bot.errors.log: its crashes.
-Get-Content logs\chat.log -Tail 30
-Get-Content logs\chat.log -Tail 30 -Wait                         # keep following it (Ctrl+C stops)
-Select-String "for kari \(" logs\chat.out.log | Select-Object -Last 10   # kari got no notification: why?
-Get-Content logs\backup.log -Tail 5
+Get-Content data\logs\chat.log -Tail 30
+Get-Content data\logs\chat.log -Tail 30 -Wait                    # keep following it (Ctrl+C stops)
+Select-String "for kari \(" data\logs\chat.out.log | Select-Object -Last 10   # kari got no notification: why?
+Get-Content data\logs\backup.log -Tail 5
 
 # Restart by hand (update.ps1 does this too).
 Stop-ScheduledTask ChatApp; Start-ScheduledTask ChatApp
@@ -126,15 +139,15 @@ Get-WinEvent Microsoft-Windows-TaskScheduler/Operational -MaxEvents 20 | Format-
 
 (Stopping a task can leave its program running; if a restart doesn't seem to take, use
 `.\scripts\server\update.ps1`, which also ends those.) On your own PC, `tools\make_admin.py` and
-`tools\feedback.py` work the same with `--db dev.db`, for the development chat.
+`tools\feedback.py` work the same with `--db dev\chat.db`, for the development chat.
 
 ## Backups
 
 Every night at 04:00 the server backs itself up onto its backup disk (`E:\ChatApp-backups` by default;
-the scheduled task **ChatApp backup**):
+the scheduled task **ChatApp backup**), from the server's `data\`:
 
 - `2026-10-11\chat.db` and `.env` (and `firebase-key.json`): a safe copy of the database (and the settings) per day, the last 30 kept
-- `uploads\` and `releases\`: every file, new ones added each night, nothing deleted
+- `uploads\`, `releases\` and `seasonal\`: every file, new ones added each night, nothing deleted
 
 Your own PC can fetch the newest one too, so there's a copy outside the server:
 
@@ -143,15 +156,15 @@ Your own PC can fetch the newest one too, so there's a copy outside the server:
 .\scripts\backup-fetch.ps1             # fetch now
 ```
 
-That copy goes into `~\ChatApp-backups` (your user folder). Logs: `logs\backup.log` on the server,
+That copy goes into `~\ChatApp-backups` (your user folder). Logs: `data\logs\backup.log` on the server,
 `~\ChatApp-backups\fetch.log` on your PC.
 
 **Restoring** (on the server, PowerShell as administrator, in `C:\ChatApp`):
 
 ```powershell
 Stop-ScheduledTask ChatApp                               # stop the chat (voice can keep running)
-Copy-Item E:\ChatApp-backups\2026-10-11\chat.db chat.db  # the day to go back to
-robocopy E:\ChatApp-backups\uploads uploads /E           # brings back missing uploads
+Copy-Item E:\ChatApp-backups\2026-10-11\chat.db data\chat.db  # the day to go back to
+robocopy E:\ChatApp-backups\uploads data\uploads /E           # brings back missing uploads
 Start-ScheduledTask ChatApp
 ```
 
@@ -159,11 +172,11 @@ Everything after that day's 04:00 is lost (messages, accounts, settings changed 
 
 ## Moving to another PC
 
-1. **On the old server:** `.\scripts\server\export.ps1` makes `chatapp-data.zip` with `chat.db` (a safe
-   copy, even while the chat runs), `uploads\`, `releases\`, `.env` and `firebase-key.json`. Copy it to a USB stick. **It
+1. **On the old server:** `.\scripts\server\export.ps1` makes `chatapp-data.zip` from `data\`: `chat.db` (a safe
+   copy, even while the chat runs), `uploads\`, `releases\`, `seasonal\`, `.env` and `firebase-key.json`. Copy it to a USB stick. **It
    holds your secrets and everyone's messages**: delete it everywhere once the move is done.
-2. **On the new PC:** steps 2 and 4 of [Host your own](hosting.md), but instead of writing `.env`
-   (step 3), unpack the data before installing: `.\scripts\server\import.ps1 D:\chatapp-data.zip`.
+2. **On the new PC:** steps 2 and 4 of [Host your own](hosting.md), but instead of writing `data\.env`
+   (step 3), unpack the data into `data\` before installing: `.\scripts\server\import.ps1 D:\chatapp-data.zip`.
    For the tunnel's token, use the same tunnel: in the Zero Trust dashboard, your tunnel → **Add a
    connector** (or Configure) shows it.
 3. **On the old server**, as administrator: `cloudflared service uninstall` (otherwise the tunnel sends

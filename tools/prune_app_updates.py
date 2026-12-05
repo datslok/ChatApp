@@ -1,7 +1,7 @@
 """Deletes old phone app updates, so releases/ doesn't grow by ~6 MB with every app-update.ps1.
 
-    python tools/prune_app_updates.py releases            (scripts/app-update.ps1 runs it here and on the server)
-    python tools/prune_app_updates.py releases --keep 5
+    python tools/prune_app_updates.py dev/releases        (scripts/app-update.ps1 runs it here, and on the
+    python tools/prune_app_updates.py dev/releases --keep 5    server with data/releases)
 
 In each releases/app-updates/<version>/ it keeps the newest KEEP manifests (their names are their times,
 so they sort by age) and deletes the older ones. Then it deletes every file in releases/app-assets/ that

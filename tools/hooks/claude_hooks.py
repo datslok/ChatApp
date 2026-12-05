@@ -100,9 +100,11 @@ AI_ATTRIBUTION = re.compile(r"Co-Authored-By:[^\n]*(Claude|Anthropic)|Generated 
                             re.IGNORECASE)
 
 # Files that must never be committed: secrets, keys, this PC's own notes.
-SECRET_NAMES = {".env", "dev-secrets.env", "dev-chattus.env", "firebase-key.json", "google-services.json",
+SECRET_NAMES = {".env", "secrets.env", "chattus.env", "firebase-key.json", "google-services.json",
                 "CLAUDE.local.md", "settings.local.json"}
 SECRET_SUFFIXES = (".jks", ".keystore", ".p12", ".pem", ".key")
+# The real chat's data folder holds the database and uploads (everyone's messages): only its template is committed.
+DATA_FOLDER, DATA_TEMPLATE = "data/", "data/.env.example"
 # Never committed, but no secret: Claude keeps this PC's facts in them (.claude/rules/docs.md).
 NEVER_COMMITTED_BUT_EDITED = {"CLAUDE.local.md", ".claude/settings.local.json"}
 
@@ -125,8 +127,10 @@ INSTALLS = {"install", "i", "add"}
 
 
 def is_secret(path):
-    name = path.replace("\\", "/").rsplit("/", 1)[-1]
-    return name in SECRET_NAMES or name.endswith(SECRET_SUFFIXES)
+    path = path.replace("\\", "/").removeprefix("./")
+    name = path.rsplit("/", 1)[-1]
+    in_data = path.startswith(DATA_FOLDER) and path != DATA_TEMPLATE
+    return in_data or name in SECRET_NAMES or name.endswith(SECRET_SUFFIXES)
 
 
 def attribution_problem(command_line):
@@ -350,7 +354,7 @@ NUMBER = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)\s?(%|[kKMG]?B\b|ms\b|min\b|s\b|H
 USER_FACING = ("static/", "mobile/", "desktop/", "chatapp/", "server.py", "chattus.py")
 SERVER_CODE = ("server.py", "chatapp/", "chattus.py")
 DESKTOP_APP_CODE = "desktop/src-tauri/"
-MANUAL_STEPS = ("scripts/", "serve.ps1", "start.ps1", "voice.ps1", "setup.ps1", "test.ps1", "chattus.ps1", "llama.ps1")
+MANUAL_STEPS = ("scripts/", "start.ps1", "setup.ps1", "test.ps1")
 
 
 def doc_facts(text):

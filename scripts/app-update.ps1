@@ -15,7 +15,7 @@
 # it only deploys.
 #
 # 1. Exports the bundle (npx expo export), 2. turns it into an update (tools\make_app_update.py: the
-# files in releases\app-assets\, a manifest in releases\app-updates\<version>\), 3. copies those to the
+# files in dev\releases\app-assets\, a manifest in dev\releases\app-updates\<version>\), 3. copies those to the
 # server, the manifest last, 4. deletes old updates here and there (tools\prune_app_updates.py).
 
 param([switch]$ViaGitHub)
@@ -24,8 +24,8 @@ $ServerFolder = "C:/ChatApp"  # where the code is on the server PC (scp prefers 
 $root = Split-Path $PSScriptRoot
 Set-Location $root
 
-if (-not (Test-Path releases\android.json)) { Write-Host "No APK released from this PC yet (releases\android.json): run scripts\app-release.ps1 first."; exit 1 }
-$latest = Get-Content releases\android.json -Raw | ConvertFrom-Json
+if (-not (Test-Path dev\releases\android.json)) { Write-Host "No APK released from this PC yet (dev\releases\android.json): run scripts\app-release.ps1 first."; exit 1 }
+$latest = Get-Content dev\releases\android.json -Raw | ConvertFrom-Json
 $version = (node -e "console.log(require('./mobile/app.json').expo.version)")
 if ($version -ne $latest.version) { Write-Host "app.json says $version, the last APK is $($latest.version): run scripts\app-release.ps1."; exit 1 }
 
@@ -60,9 +60,9 @@ if (-not $exported) { Write-Host "Exporting failed (see above)."; exit 1 }
 # there, as in a PowerShell that start.ps1 works in, else whichever python there is.)
 $global:LASTEXITCODE = 1
 if (Get-Command conda -ErrorAction SilentlyContinue) {
-    $output = conda run -n chatapp python tools\make_app_update.py $export $version releases
+    $output = conda run -n chatapp python tools\make_app_update.py $export $version dev\releases
 } else {
-    $output = python tools\make_app_update.py $export $version releases
+    $output = python tools\make_app_update.py $export $version dev\releases
 }
 Remove-Item $export -Recurse -Force
 if ($LASTEXITCODE -ne 0) { Write-Host "Making the update failed: $output"; exit 1 }
@@ -72,17 +72,17 @@ if ("$output" -like "*No new update*") {
     & .\scripts\deploy.ps1
     exit $LASTEXITCODE
 }
-$manifest = Get-ChildItem "releases\app-updates\$version" -Filter *.json | Sort-Object Name | Select-Object -Last 1
+$manifest = Get-ChildItem "dev\releases\app-updates\$version" -Filter *.json | Sort-Object Name | Select-Object -Last 1
 if (-not $manifest) { Write-Host "No update was made (see above)."; exit 1 }
 $files = (Get-Content $manifest.FullName -Raw | ConvertFrom-Json)
 $names = @($files.launchAsset.file) + @($files.assets | ForEach-Object { $_.file })
 
 # 3. Upload: its files first, the manifest last (a phone asking meanwhile never gets a missing file).
-ssh chatserver "New-Item -ItemType Directory -Force $ServerFolder/releases/app-assets, $ServerFolder/releases/app-updates/$version | Out-Null"
+ssh chatserver "New-Item -ItemType Directory -Force $ServerFolder/data/releases/app-assets, $ServerFolder/data/releases/app-updates/$version | Out-Null"
 . .\scripts\send-to-server.ps1
-$sent = Send-ToServer ($names | ForEach-Object { "releases\app-assets\$_" }) "$ServerFolder/releases/app-assets" -ViaGitHub:$ViaGitHub
+$sent = Send-ToServer ($names | ForEach-Object { "dev\releases\app-assets\$_" }) "$ServerFolder/data/releases/app-assets" -ViaGitHub:$ViaGitHub
 if (-not $sent) { Write-Host "Copying the files failed (see above)."; exit 1 }
-scp $manifest.FullName "chatserver:$ServerFolder/releases/app-updates/$version/"
+scp $manifest.FullName "chatserver:$ServerFolder/data/releases/app-updates/$version/"
 if ($LASTEXITCODE -ne 0) { Write-Host "Copying the manifest failed (see above)."; exit 1 }
 
 Write-Host "Restarting the chat, so the open apps reconnect and switch to it..."
@@ -92,9 +92,9 @@ if ($LASTEXITCODE -ne 0) { Write-Host "The restart failed (see above): open apps
 # 4. Old updates out (the newest 3 per version stay), here and on the server (whose copy of the tool
 # came with the deploy just now), so releases\ doesn't grow by ~6 MB each time.
 if (Get-Command conda -ErrorAction SilentlyContinue) {
-    conda run -n chatapp python tools\prune_app_updates.py releases
+    conda run -n chatapp python tools\prune_app_updates.py dev\releases
 } else {
-    python tools\prune_app_updates.py releases
+    python tools\prune_app_updates.py dev\releases
 }
-ssh chatserver "cd $ServerFolder; .venv\Scripts\python.exe tools\prune_app_updates.py releases"
+ssh chatserver "cd $ServerFolder; .venv\Scripts\python.exe tools\prune_app_updates.py data\releases"
 Write-Host "Done: open apps with version $version switch to it as soon as they safely can, the others when they start." -ForegroundColor Green

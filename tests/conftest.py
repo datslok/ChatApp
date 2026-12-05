@@ -40,7 +40,7 @@ SECRETS = {
     "CHATTUS_PASSWORD", "LLAMA_API_KEY", "EXA_API_KEY", "SECURE_COOKIES",
 }
 
-# A development VAPID key pair (dev.env's: no secret), so push subscriptions can be tested.
+# A development VAPID key pair (dev/settings.env's: no secret), so push subscriptions can be tested.
 VAPID_PUBLIC_KEY = "BOogJTxNz-llSaIE5Wny5wRpN2pBhC93Sv8Xkixb8zSpfGkApXceEsNNDoDXT0BWLhWWTf_aC-dwn5syWC_Lb-Y"
 VAPID_PRIVATE_KEY = "hpV7VEzcBT97TV5LrXfnMuY2S3Sd39Q4l2uBZkp7tlE"
 
@@ -280,11 +280,9 @@ def server(tmp_path_factory):
     work = tmp_path_factory.mktemp("server")
     env = {name: value for name, value in os.environ.items() if name not in SECRETS}
     env.update({
-        "DATABASE_FILE": str(work / "test.db"),
-        "UPLOAD_DIR": str(work / "uploads"),
+        "DATA_DIR": str(work),  # its database (chat.db), uploads/, and no releases, seasons or Firebase key
         "PUBLIC_URL": BASE,
         "REQUIRE_INVITE": "1",  # like the real site: invites are tested too
-        "FIREBASE_KEY_FILE": str(work / "no-firebase-key.json"),  # (this PC has a real one in the repo folder)
         "LIVEKIT_URL": "ws://127.0.0.1:7999",  # tokens are made without a LiveKit server running
         "LIVEKIT_API_KEY": "testkey",
         "LIVEKIT_API_SECRET": "test-secret-that-is-long-enough-for-hs256",
@@ -341,8 +339,8 @@ def bot(server):
     real server, and logged in with the password it writes into its env file."""
     env_file = server.work / "bot.env"
     subprocess.run(
-        [sys.executable, "tools/make_bot.py", "--name", "TestBot", "--db", str(server.work / "test.db"),
-         "--uploads", str(server.work / "uploads"), "--env", str(env_file)],
+        [sys.executable, "tools/make_bot.py", "--name", "TestBot", "--data", str(server.work),
+         "--env", str(env_file)],
         cwd=REPO, check=True, capture_output=True,
     )
     password = re.search(r"CHATTUS_PASSWORD=(\S+)", env_file.read_text(encoding="utf-8"))[1]

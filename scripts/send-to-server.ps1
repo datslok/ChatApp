@@ -16,7 +16,7 @@
 function Send-ToServer {
     param(
         [Parameter(Mandatory)] [string[]] $Files,   # paths on this PC
-        [Parameter(Mandatory)] [string] $Folder,    # on the server, like "C:/ChatApp/releases"
+        [Parameter(Mandatory)] [string] $Folder,    # on the server, like "C:/ChatApp/data/releases"
         [switch] $ViaGitHub
     )
     # (Out-Host: what the programs print goes to the screen. Without it, it would become part of what this

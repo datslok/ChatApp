@@ -1,9 +1,9 @@
 ---
 paths:
   - "chattus.py"
-  - "chattus.ps1"
-  - "llama.ps1"
-  - "dev-chattus.env.example"
+  - "scripts/chattus.ps1"
+  - "scripts/llama.ps1"
+  - "dev/chattus.env.example"
 ---
 
 # Chattus, the AI bot

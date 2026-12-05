@@ -3,7 +3,7 @@
 ## More for trying it on your PC
 
 **GIF search** needs a GIPHY key (see [Optional: GIF search](hosting.md#optional-gif-search)). Copy
-`dev-secrets.env.example` to `dev-secrets.env` and put the key in it: start.ps1 reads it, and git
+`dev\secrets.env.example` to `dev\secrets.env` and put the key in it: start.ps1 reads it, and git
 ignores it, so the key is never committed. Without it the GIF button says GIF search isn't set up.
 
 **Videos** are re-packed by ffmpeg when they're uploaded (the same picture and sound, with their length
@@ -13,17 +13,22 @@ kept as they are and the server says so when it starts. To install it: `winget i
 (the server finds it without restarting PowerShell). Videos uploaded before are re-packed once, in the
 background, after the server starts; so are the seasonal videos.
 
-The first account in a new `dev.db` is the admin by itself. To make another one an admin:
-`python tools\make_admin.py theirname --db dev.db` (with the `chatapp` environment active: `conda activate chatapp`).
+The first account in a new `dev\chat.db` is the admin by itself. To make another one an admin:
+`python tools\make_admin.py theirname --db dev\chat.db` (with the `chatapp` environment active: `conda activate chatapp`).
 
 **Voice and video** need LiveKit's server program: download `livekit_<version>_windows_amd64.zip`
 from [LiveKit's releases](https://github.com/livekit/livekit/releases) (the version in
-`scripts\server\install.ps1`, `$LiveKitVersion`), and put `livekit-server.exe` in a `livekit\` folder
-here. Then, in a second PowerShell window: `.\voice.ps1 -Dev`.
+`scripts\server\install.ps1`, `$LiveKitVersion`), and put `livekit-server.exe` in `external\livekit\`
+here (`external\` holds downloaded programs; git ignores it). Then, in a second PowerShell window:
+`.\scripts\voice.ps1 -Dev`.
 
 - `server.py`: puts the server together: the FastAPI app, the routes of every part, the static folders,
   the limits the pages are told (`LIMITS`) and the WebSocket (`/ws`). Start it with `uvicorn server:app`
-  (start.ps1 and serve.ps1 do).
+  (start.ps1 and scripts\serve.ps1 do).
+- `data\` and `dev\`: what the chat keeps that isn't code (the database `chat.db`, `uploads\`, `releases\`,
+  `seasonal\`, the secrets, the logs), for the real chat and for development. The setting `DATA_DIR` says which
+  (`data` unless set; `dev\settings.env` sets `dev`). Git ignores both, except their templates and
+  `dev\settings.env`, which has no secrets.
 - `chatapp/`: the rest of the server, one module per topic. Inside each, sections are marked with
   `# ---------- Name ----------` comments; elsewhere a reference like `channels.py, "Roles"` means that
   section. They're in layers: a module only imports from the ones before it in this list, never from
@@ -45,7 +50,8 @@ here. Then, in a second PowerShell window: `.\voice.ps1 -Dev`.
   scripts sharing one global scope, loaded in the order listed in `index.html`.
 - `static/login.html`, `reset.html`, `download.html`: the other pages.
 - `chattus.py`: the AI bot (optional), a separate program that talks to the server like a browser.
-- `livekit.yaml`: LiveKit's settings. `desktop/`: the Windows app. `mobile/`: the native phone app
+- `scripts/`: the launchers and helpers (see [Scripts at a glance](scripts.md)); `scripts/livekit.yaml`:
+  LiveKit's settings. `desktop/`: the Windows app. `mobile/`: the native phone app
   (in progress). `tools/`: small helper programs.
 - `tests/`: the test suite (see below).
 - [ROADMAP.md](../../ROADMAP.md): what's done and what's planned.
@@ -62,7 +68,7 @@ with `start.ps1` (it restarts when you save), and try things in two browser wind
 ```
 
 The tests start a server of their own on port 8011, with an empty database and uploads folder in a
-temporary folder, so they never touch `chat.db` or `dev.db`, and they can run while `start.ps1` does.
+temporary data folder, so they never touch `data\` or `dev\`, and they can run while `start.ps1` does.
 They use it only from the outside, like the web page and the phone app: HTTP requests and WebSocket
 messages, never the server's own functions. So they keep passing however the server's code is arranged,
 which is what makes them useful before and after moving code around.

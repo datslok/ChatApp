@@ -8,15 +8,15 @@ owner, the feedback inbox and Settings → Admin. The server side is in `account
 
 ## Emails
 
-Emails (such as reset links) go out through Resend's SMTP server, configured in `.env`. Without `SMTP_HOST`
+Emails (such as reset links) go out through Resend's SMTP server, configured in `data\.env`. Without `SMTP_HOST`
 (as in development) they're printed in the server window instead.
 
 ## Admins
 
 - The first account on an empty server (bots don't count) becomes admin by itself. `/register` decides this
   inside the INSERT.
-- `tools/make_admin.py` makes someone an admin. Options: `--remove`, `--list`, and `--db dev.db` for
-  development.
+- `tools/make_admin.py` makes someone an admin. Options: `--remove`, `--list`, and `--db dev/chat.db`
+  for development (the default is the real chat's `data/chat.db`).
 - Admins can edit and delete anyone's messages and custom emoji, and manage the channels (see
   [channels-and-roles.md](channels-and-roles.md)).
 
@@ -29,7 +29,7 @@ Emails (such as reset links) go out through Resend's SMTP server, configured in 
 - `/register` needs an unused invite. The `invites` table has code, created_by and used_by.
   - Each invite has one use and lasts `INVITE_DAYS` 7 days; each person may have `MAX_OPEN_INVITES` 10 open.
   - The invite is checked and used up in the same transaction as the INSERT.
-  - Not needed when `REQUIRE_INVITE=0` (dev.env; serve.ps1 refuses it), or when nobody has an account yet.
+  - Not needed when `REQUIRE_INVITE=0` (dev/settings.env; scripts/serve.ps1 refuses it), or when nobody has an account yet.
 - `/invite/<code>` sets the HttpOnly cookie "invite" (a week) and redirects to the landing page
   (`https://LANDING_HOST/`, else /welcome). The user's wish: people read the features first.
 - The landing page's script asks `/invite-info` (CORS like /whoami) and shows "x invited you" + Create your
@@ -91,7 +91,7 @@ owner's sub-tab).
   with an email.
 - Admins read them in Settings → Admin → Inbox (settings.js; `GET /feedback` and `POST /feedback/{id}/done`, both
   admin-only on the server).
-- Or with `tools/feedback.py` (`--all`, `--done ID`, `--undo ID`, `--db dev.db`).
+- Or with `tools/feedback.py` (`--all`, `--done ID`, `--undo ID`, `--db dev/chat.db`).
 
 ## Settings → Admin
 

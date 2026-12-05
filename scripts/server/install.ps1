@@ -2,18 +2,18 @@
 #
 #   1. Python, and a virtual environment (.venv) with the packages from requirements.txt; and ffmpeg,
 #      which re-packs uploaded videos so every player knows their length (chatapp/files.py, "Re-packing videos")
-#   2. LiveKit (voice), downloaded into livekit/ and checked against its published checksums
+#   2. LiveKit (voice), downloaded into external\livekit\ and checked against its published checksums
 #   3. The Cloudflare Tunnel (cloudflared), as a Windows service, with your tunnel's token
 #   4. Windows Firewall rules for LiveKit's audio ports
 #   5. Power settings: never sleep on the charger, and closing the lid does nothing
-#   6. Two scheduled tasks, "ChatApp" and "ChatApp voice": start serve.ps1 and voice.ps1 at boot
-#      (even before anyone logs in), hidden, logging to logs\, and restarting them if they crash
+#   6. Two scheduled tasks, "ChatApp" and "ChatApp voice": start scripts\serve.ps1 and scripts\voice.ps1 at
+#      boot (even before anyone logs in), hidden, logging to data\logs\, and restarting them if they crash
 #      or aren't running (checked every 5 minutes); and Task Scheduler's history switched on
 #   7. Windows' SSH server, so the development PC can update this one (scripts\deploy.ps1)
 #   8. A nightly backup ("ChatApp backup", 04:00) onto a second disk, with scripts\server\backup.ps1
 #   9. Only with -AI: llama.cpp and a language model for the AI bot (needs an NVIDIA graphics card
-#      with 8 GB), a key for it in .env, the bot's account (tools\make_bot.py), and two scheduled
-#      tasks: "ChatApp AI" runs llama.ps1, "ChatApp bot" runs chattus.ps1
+#      with 8 GB) in external\llama\, a key for it in data\.env, the bot's account (tools\make_bot.py), and
+#      two scheduled tasks: "ChatApp AI" runs scripts\llama.ps1, "ChatApp bot" runs scripts\chattus.ps1
 #
 # Run it in PowerShell *as administrator* (right-click PowerShell, "Run as administrator"),
 # from the project folder:   .\scripts\server\install.ps1      (or .\scripts\server\install.ps1 -AI)
@@ -83,7 +83,7 @@ if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
 
 # --- 2. LiveKit
 Step "2. LiveKit $LiveKitVersion"
-$livekitExe = Join-Path $root "livekit\livekit-server.exe"
+$livekitExe = Join-Path $root "external\livekit\livekit-server.exe"
 $installed = if (Test-Path $livekitExe) { (& $livekitExe --version) -join " " } else { "" }
 if ($installed -match [regex]::Escape($LiveKitVersion)) {
     Write-Host "Already there: $installed"
@@ -101,8 +101,8 @@ if ($installed -match [regex]::Escape($LiveKitVersion)) {
     $expected = ($checksums -split "`n" | Where-Object { $_ -match [regex]::Escape($zipName) }) -split "\s+" | Select-Object -First 1
     $actual = (Get-FileHash $download -Algorithm SHA256).Hash.ToLower()
     if ($actual -ne $expected) { throw "The download's checksum doesn't match LiveKit's. Not installing it." }
-    New-Item -ItemType Directory livekit -Force | Out-Null
-    Expand-Archive $download -DestinationPath livekit -Force
+    New-Item -ItemType Directory external\livekit -Force | Out-Null
+    Expand-Archive $download -DestinationPath external\livekit -Force
     Remove-Item $download
     Write-Host "Installed: $((& $livekitExe --version) -join ' ')"
 }
@@ -152,7 +152,7 @@ Write-Host "On the charger it now never sleeps, and closing the lid does nothing
 
 # --- 6. The scheduled tasks
 Step "6. Starting the chat and voice with Windows"
-New-Item -ItemType Directory logs -Force | Out-Null
+New-Item -ItemType Directory data\logs -Force | Out-Null
 Write-Host "The tasks run as your account, also when nobody is logged in, so Windows needs your"
 Write-Host "password once. (With a Microsoft account: its password, not the PIN.)"
 # Asked right here in the terminal (not in a separate window), so it also works over SSH from the
@@ -185,8 +185,8 @@ function Register-ChatTask($task) {
         -User $credential.UserName -Password $credential.GetNetworkCredential().Password -RunLevel Limited -Force -ErrorAction Stop | Out-Null
     Write-Host "  Task '$($task.Name)': runs $($task.Script) at boot (and starts it again if it isn't running), log in $($task.Log)"
 }
-Register-ChatTask @{ Name = "ChatApp"; Script = "serve.ps1"; Log = "logs\chat.log" }
-Register-ChatTask @{ Name = "ChatApp voice"; Script = "voice.ps1"; Log = "logs\voice.log" }
+Register-ChatTask @{ Name = "ChatApp"; Script = "scripts\serve.ps1"; Log = "data\logs\chat.log" }
+Register-ChatTask @{ Name = "ChatApp voice"; Script = "scripts\voice.ps1"; Log = "data\logs\voice.log" }
 # Task Scheduler's history (off by default): what it started, when, and why something didn't run.
 # Read it in Task Scheduler (taskschd.msc), a task's History tab.
 wevtutil set-log Microsoft-Windows-TaskScheduler/Operational /enabled:true
@@ -236,8 +236,8 @@ if (-not (Test-Path "${drive}:\")) {
         -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1)
     Register-ScheduledTask -TaskName "ChatApp backup" -Action $action -Trigger $trigger -Settings $backupSettings `
         -User $credential.UserName -Password $credential.GetNetworkCredential().Password -RunLevel Limited -Force -ErrorAction Stop | Out-Null
-    Write-Host "  Task 'ChatApp backup': every night at 04:00 into $backups (log in logs\backup.log)"
-    if (Test-Path chat.db) {
+    Write-Host "  Task 'ChatApp backup': every night at 04:00 into $backups (log in data\logs\backup.log)"
+    if (Test-Path data\chat.db) {
         Start-ScheduledTask -TaskName "ChatApp backup"  # the first backup, now
         Write-Host "  The first backup is running now."
     }
@@ -248,7 +248,7 @@ if ($AI) {
     Step "9. AI: llama.cpp $LlamaVersion and the model"
     # A program that was started with "2>&1" in this script would count its messages as errors (and
     # stop the script), so cmd runs it and hands us the text.
-    function Get-LlamaVersion { cmd /c "`"$root\llama\llama-server.exe`" --version 2>&1" }
+    function Get-LlamaVersion { cmd /c "`"$root\external\llama\llama-server.exe`" --version 2>&1" }
 
     # The task's llama-server would keep its files locked: stop it first (when it's already set up).
     if (Get-ScheduledTask -TaskName "ChatApp AI" -ErrorAction SilentlyContinue) {
@@ -259,15 +259,15 @@ if ($AI) {
 
     # llama.cpp: the program that runs the model (llama-server.exe), built for NVIDIA's CUDA 12.4,
     # which needs an NVIDIA driver from 2024 or newer. Plus NVIDIA's CUDA libraries in a second zip.
-    $installed = if (Test-Path llama\llama-server.exe) { (Get-LlamaVersion) -join " " } else { "" }
+    $installed = if (Test-Path external\llama\llama-server.exe) { (Get-LlamaVersion) -join " " } else { "" }
     if ($installed -match "build $($LlamaVersion.TrimStart('b'))\b") {
         Write-Host "llama.cpp is already there: $installed"
     } else {
         # GitHub lists each file's checksum, so we can check the downloads like LiveKit's.
         $release = Invoke-RestMethod "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/$LlamaVersion"
         # An older version's files go first (the models stay), so none of them are left mixed in.
-        if (Test-Path llama) { Get-ChildItem llama -Exclude models | Remove-Item -Recurse -Force }
-        New-Item -ItemType Directory llama -Force | Out-Null
+        if (Test-Path external\llama) { Get-ChildItem external\llama -Exclude models | Remove-Item -Recurse -Force }
+        New-Item -ItemType Directory external\llama -Force | Out-Null
         foreach ($zipName in "llama-$LlamaVersion-bin-win-cuda-12.4-x64.zip", "cudart-llama-bin-win-cuda-12.4-x64.zip") {
             $asset = $release.assets | Where-Object name -eq $zipName
             if (-not $asset) { throw "$zipName isn't in llama.cpp's release $LlamaVersion." }
@@ -276,20 +276,20 @@ if ($AI) {
             Invoke-WebRequest $asset.browser_download_url -OutFile $download -UseBasicParsing
             $actual = (Get-FileHash $download -Algorithm SHA256).Hash.ToLower()
             if ("sha256:$actual" -ne $asset.digest) { throw "$zipName's checksum doesn't match GitHub's. Not installing it." }
-            Expand-Archive $download -DestinationPath llama -Force
+            Expand-Archive $download -DestinationPath external\llama -Force
             Remove-Item $download
         }
         Write-Host "Installed: $((Get-LlamaVersion) -join ' ')"
     }
 
     # The model, Qwen 3.5 9B, shrunk to 4 bits per number (Q4_K_M, 5.4 GB), and its picture reader
-    # (mmproj, 0.9 GB). Hugging Face lists each file's size and checksum; the names here are llama.ps1's.
-    New-Item -ItemType Directory llama\models -Force | Out-Null
+    # (mmproj, 0.9 GB). Hugging Face lists each file's size and checksum; the names here are scripts\llama.ps1's.
+    New-Item -ItemType Directory external\llama\models -Force | Out-Null
     $listing = Invoke-RestMethod "https://huggingface.co/api/models/$ModelRepo/tree/main"
     foreach ($file in @(@{ Remote = "Qwen3.5-9B-Q4_K_M.gguf"; Local = "qwen3.5-9b-Q4_K_M.gguf" },
                         @{ Remote = "mmproj-F16.gguf"; Local = "qwen3.5-9b-mmproj-F16.gguf" })) {
         $entry = $listing | Where-Object path -eq $file.Remote
-        $path = Join-Path "llama\models" $file.Local
+        $path = Join-Path "external\llama\models" $file.Local
         # Same size: already downloaded (and checked then). Checking 5 GB again would take a while.
         if ((Test-Path $path) -and (Get-Item $path).Length -eq $entry.size) {
             Write-Host "$($file.Local) is already there."
@@ -308,28 +308,28 @@ if ($AI) {
     }
 
     # The key the bot needs to use llama-server, made here so it never leaves this PC.
-    if (-not (Test-Path .env)) {
-        Write-Host "No .env here yet, so no LLAMA_API_KEY. Make .env, then run this again with -AI." -ForegroundColor Yellow
-    } elseif (-not (Select-String -Path .env -Pattern '^\s*LLAMA_API_KEY=.+' -Quiet)) {
+    if (-not (Test-Path data\.env)) {
+        Write-Host "No data\.env yet, so no LLAMA_API_KEY. Make data\.env, then run this again with -AI." -ForegroundColor Yellow
+    } elseif (-not (Select-String -Path data\.env-Pattern '^\s*LLAMA_API_KEY=.+' -Quiet)) {
         $key = .venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(32))"
-        Add-Content .env "`n# The AI bot: the key for llama-server (llama.ps1), made by install.ps1 -AI.`nLLAMA_API_KEY=$key"
-        Write-Host "Made LLAMA_API_KEY in .env."
+        Add-Content data\.env "`n# The AI bot: the key for llama-server (scripts\llama.ps1), made by install.ps1 -AI.`nLLAMA_API_KEY=$key"
+        Write-Host "Made LLAMA_API_KEY in data\.env."
     }
 
-    # The bot's account (Chattus), with its password in .env. Needs the database, which the chat
+    # The bot's account (Chattus), with its password in data\.env. Needs the database, which the chat
     # makes the first time it starts.
-    if ((Test-Path .env) -and -not (Select-String -Path .env -Pattern '^\s*CHATTUS_PASSWORD=.+' -Quiet)) {
-        if (Test-Path chat.db) {
+    if ((Test-Path data\.env) -and -not (Select-String -Path data\.env-Pattern '^\s*CHATTUS_PASSWORD=.+' -Quiet)) {
+        if (Test-Path data\chat.db) {
             .venv\Scripts\python.exe tools\make_bot.py
             if ($LASTEXITCODE -ne 0) { throw "Making the bot's account failed (see above)." }
         } else {
-            Write-Host "No chat.db yet: start the chat once, then run this again with -AI for the bot's account." -ForegroundColor Yellow
+            Write-Host "No data\chat.db yet: start the chat once, then run this again with -AI for the bot's account." -ForegroundColor Yellow
         }
     }
 
-    Register-ChatTask @{ Name = "ChatApp AI"; Script = "llama.ps1"; Log = "logs\ai.log" }
-    Register-ChatTask @{ Name = "ChatApp bot"; Script = "chattus.ps1"; Log = "logs\bot.log" }
-    if (Test-Path .env) {
+    Register-ChatTask @{ Name = "ChatApp AI"; Script = "scripts\llama.ps1"; Log = "data\logs\ai.log" }
+    Register-ChatTask @{ Name = "ChatApp bot"; Script = "scripts\chattus.ps1"; Log = "data\logs\bot.log" }
+    if (Test-Path data\.env) {
         Start-ScheduledTask -TaskName "ChatApp AI"
         # Loading the model onto the graphics card takes up to a minute. It's ready when port 8080 listens.
         Write-Host "  Loading the model..."
@@ -339,16 +339,16 @@ if ($AI) {
             $running = [bool](Get-NetTCPConnection -State Listen -LocalPort 8080 -ErrorAction SilentlyContinue)
         }
         if ($running) { Write-Host "  AI: running" -ForegroundColor Green }
-        else { Write-Host "  AI: not answering after 90 seconds: look in logs\ai.log." -ForegroundColor Yellow }
+        else { Write-Host "  AI: not answering after 90 seconds: look in data\logs\ai.log." -ForegroundColor Yellow }
         # The bot: it logs in to the chat by itself, and keeps trying if the chat isn't up yet.
         Start-ScheduledTask -TaskName "ChatApp bot"
-        Write-Host "  Bot: started (logs\bot.log says 'Connected.' once it's in the chat)"
+        Write-Host "  Bot: started (data\logs\bot.log says 'Connected.' once it's in the chat)"
     }
 }
 
 # --- Start them now (if there's something to start)
 Step "Starting"
-if (Test-Path .env) {
+if (Test-Path data\.env) {
     Start-ScheduledTask -TaskName "ChatApp"
     Start-ScheduledTask -TaskName "ChatApp voice"
     Start-Sleep -Seconds 8
@@ -357,11 +357,11 @@ if (Test-Path .env) {
             Invoke-WebRequest $check.Url -UseBasicParsing -TimeoutSec 5 | Out-Null
             Write-Host "  $($check.Name): running" -ForegroundColor Green
         } catch {
-            Write-Host "  $($check.Name): not answering yet. Give it a minute, or look in logs\." -ForegroundColor Yellow
+            Write-Host "  $($check.Name): not answering yet. Give it a minute, or look in data\logs\." -ForegroundColor Yellow
         }
     }
 } else {
-    Write-Host "No .env here yet: run .\scripts\server\import.ps1 (moving a chat) or copy .env.example to .env"
+    Write-Host "No data\.env yet: run .\scripts\server\import.ps1 (moving a chat) or copy data\.env.example to data\.env"
     Write-Host "and fill it in (a new chat). Then: Start-ScheduledTask ChatApp; Start-ScheduledTask 'ChatApp voice'"
 }
 

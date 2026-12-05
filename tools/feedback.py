@@ -3,10 +3,10 @@
 Every report is also emailed to the admins when it's sent; this is the list of all of them.
 
 Run it from the project folder:
-    python tools/feedback.py                   # the ones not done yet (in the real chat.db)
+    python tools/feedback.py                   # the ones not done yet (in the real data/chat.db)
     python tools/feedback.py --all             # every one, done ones too
     python tools/feedback.py --done 12         # mark #12 as done (--undo 12 to take it back)
-    python tools/feedback.py --db dev.db       # in the development database
+    python tools/feedback.py --db dev/chat.db  # in the development database
 """
 import argparse
 import sqlite3
@@ -16,7 +16,7 @@ parser = argparse.ArgumentParser(description="List bug reports and ideas, or mar
 parser.add_argument("--all", action="store_true", help="also show the ones marked done")
 parser.add_argument("--done", type=int, metavar="ID", help="mark this one as done")
 parser.add_argument("--undo", type=int, metavar="ID", help="mark this one as not done again")
-parser.add_argument("--db", default="chat.db", help="which database (default: chat.db, the real chat)")
+parser.add_argument("--db", default="data/chat.db", help="which database (default: data/chat.db, the real chat)")
 args = parser.parse_args()
 
 db = sqlite3.connect(args.db)

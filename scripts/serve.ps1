@@ -1,25 +1,25 @@
 # Runs the chat for real (the Cloudflare Tunnel connects to it, see docs/guides/hosting.md, "Host your own").
 # For development, use start.ps1 instead.
 #
-# Run it from this folder with:   .\serve.ps1
+# Run it from the project folder with:   .\scripts\serve.ps1
 # Stop it with Ctrl+C.
 #
 # On the server PC, a scheduled task starts it at boot (see scripts\server\install.ps1), with
-# -LogFile logs\chat.log: then there's no window, and everything it prints goes to that file.
+# -LogFile data\logs\chat.log: then there's no window, and everything it prints goes to that file.
 
 param([string]$LogFile)
 
-# Work from the folder this script is in, wherever it was started from.
-Set-Location $PSScriptRoot
+# Work from the project folder (one up from scripts\), wherever it was started from.
+Set-Location (Split-Path $PSScriptRoot)
 
 # Refuse to start without settings, or with sign-ups open to anyone (REQUIRE_INVITE=0 is only for
 # development), so the real site is never accidentally open to everyone.
-if (-not (Test-Path .env)) {
-    Write-Host "No settings yet. Copy .env.example to .env and fill it in (docs/guides/hosting.md, Host your own)."
+if (-not (Test-Path data\.env)) {
+    Write-Host "No settings yet. Copy data\.env.example to data\.env and fill it in (docs/guides/hosting.md, Host your own)."
     exit 1
 }
-if (Select-String -Path .env -Pattern '^REQUIRE_INVITE=0' -Quiet) {
-    Write-Host "REQUIRE_INVITE=0 in .env would let anyone make an account. Remove that line."
+if (Select-String -Path data\.env -Pattern '^REQUIRE_INVITE=0' -Quiet) {
+    Write-Host "REQUIRE_INVITE=0 in data\.env would let anyone make an account. Remove that line."
     exit 1
 }
 
@@ -33,10 +33,11 @@ if (Test-Path .venv\Scripts\python.exe) {
 }
 
 # --host 127.0.0.1: only programs on this PC (like the tunnel) can connect, not other devices.
-# --env-file .env:  load the settings (SECURE_COOKIES, the keys, ...) from the .env file.
+# --env-file data\.env:  load the settings (SECURE_COOKIES, the keys, ...) from the .env file. (Without
+# DATA_DIR in it, the chat keeps its data in data\, beside it: chatapp/config.py.)
 # No --reload: that's only for development.
 # -u: our prints go into the log at once (otherwise Python keeps them in a buffer until it has 8 KB).
-$arguments = "-u -m uvicorn server:app --host 127.0.0.1 --port 8000 --env-file .env"
+$arguments = "-u -m uvicorn server:app --host 127.0.0.1 --port 8000 --env-file data\.env"
 
 if (-not $LogFile) {
     & $python $arguments.Split(" ")

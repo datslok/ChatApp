@@ -1,31 +1,32 @@
 # Starts llama-server: a language model on the graphics card, for the chat's AI bot (Chattus).
 #
-#   .\llama.ps1     only reachable from this PC, at http://127.0.0.1:8080, with LLAMA_API_KEY from .env
+#   .\scripts\llama.ps1     only reachable from this PC, at http://127.0.0.1:8080, with LLAMA_API_KEY from data\.env
 #
-# Stop it with Ctrl+C. llama-server and the model are downloaded into llama/ by
+# Stop it with Ctrl+C. llama-server and the model are downloaded into external\llama\ by
 # scripts\server\install.ps1 -AI (see docs/guides/ai-bot.md, "Optional: an AI bot"), not committed.
 #
 # On the server PC, a scheduled task starts it at boot (see scripts\server\install.ps1), with
-# -LogFile logs\ai.log: then there's no window, and everything it prints goes to that file.
+# -LogFile data\logs\ai.log: then there's no window, and everything it prints goes to that file.
 
 param([string]$LogFile)
 
-# Work from the folder this script is in, wherever it was started from.
-Set-Location $PSScriptRoot
+# Work from the project folder (one up from scripts\), wherever it was started from.
+Set-Location (Split-Path $PSScriptRoot)
 
-# The model and its picture reader (mmproj), as install.ps1 names them.
-$model = "llama\models\qwen3.5-9b-Q4_K_M.gguf"
-$mmproj = "llama\models\qwen3.5-9b-mmproj-F16.gguf"
+# The program, the model and its picture reader (mmproj), as install.ps1 names them.
+$server = "external\llama\llama-server.exe"
+$model = "external\llama\models\qwen3.5-9b-Q4_K_M.gguf"
+$mmproj = "external\llama\models\qwen3.5-9b-mmproj-F16.gguf"
 
-# Read LLAMA_API_KEY from .env (lines like NAME=value).
+# Read LLAMA_API_KEY from data\.env (lines like NAME=value).
 $settings = @{}
-if (Test-Path .env) {
-    foreach ($line in Get-Content .env) {
+if (Test-Path data\.env) {
+    foreach ($line in Get-Content data\.env) {
         if ($line -match '^\s*([A-Z_]+)=(.*)$') { $settings[$Matches[1]] = $Matches[2].Trim() }
     }
 }
 if (-not $settings["LLAMA_API_KEY"]) {
-    Write-Host "No API key set. Put LLAMA_API_KEY in .env (see .env.example)."
+    Write-Host "No API key set. Put LLAMA_API_KEY in data\.env (see data\.env.example)."
     exit 1
 }
 # llama-server reads its key from this environment variable. Like LiveKit's in voice.ps1, it only
@@ -43,13 +44,13 @@ $arguments = @(
 )
 
 if (-not $LogFile) {
-    .\llama\llama-server.exe @arguments
+    & $server @arguments
     exit $LASTEXITCODE
 }
 
 # With a log file: keep the previous run's log, then run with everything going into the file.
 New-Item -ItemType Directory (Split-Path $LogFile) -Force | Out-Null
 if (Test-Path $LogFile) { Move-Item $LogFile ($LogFile -replace '\.log$', '.previous.log') -Force }
-$process = Start-Process .\llama\llama-server.exe -ArgumentList $arguments -NoNewWindow -Wait -PassThru `
+$process = Start-Process $server -ArgumentList $arguments -NoNewWindow -Wait -PassThru `
     -RedirectStandardError $LogFile -RedirectStandardOutput ($LogFile -replace '\.log$', '.out.log')
 exit $process.ExitCode  # not 0 = it crashed: the scheduled task then starts it again

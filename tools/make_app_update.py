@@ -5,7 +5,7 @@
 
 EXPORT_FOLDER is what `npx expo export --platform android --output-dir EXPORT_FOLDER` made: the bundle
 (the app's JavaScript, as Hermes bytecode), its pictures and sounds, and metadata.json listing them.
-It writes, in RELEASES_FOLDER (releases/ by default):
+It writes, in RELEASES_FOLDER (dev/releases/, this PC's copy, by default):
 
     app-assets/<md5>.<ext>                        each file, named by its content (never changes)
     app-updates/<runtime version>/<time>.json     the manifest: which files, with their fingerprints
@@ -23,7 +23,7 @@ from pathlib import Path
 
 export = Path(sys.argv[1])
 runtime = sys.argv[2]
-releases = Path(sys.argv[3]) if len(sys.argv) > 3 else Path(__file__).resolve().parent.parent / "releases"
+releases = Path(sys.argv[3]) if len(sys.argv) > 3 else Path(__file__).resolve().parent.parent / "dev" / "releases"
 metadata_bytes = (export / "metadata.json").read_bytes()
 android = json.loads(metadata_bytes)["fileMetadata"]["android"]
 assets_folder = releases / "app-assets"

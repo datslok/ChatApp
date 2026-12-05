@@ -1,5 +1,5 @@
 # Runs the test suite (tests/) against a server of its own: a temporary database and uploads
-# folder, on port 8011, so it never touches chat.db or dev.db and can run beside start.ps1.
+# folder, on port 8011, so it never touches data\ or dev\ and can run beside start.ps1.
 #
 #   .\test.ps1                      everything, then the docs check and the tools' own tests
 #   .\test.ps1 tests\test_people.py one file

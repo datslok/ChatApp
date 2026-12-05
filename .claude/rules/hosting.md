@@ -1,9 +1,7 @@
 ---
 paths:
   - "scripts/**"
-  - "serve.ps1"
-  - "voice.ps1"
-  - "livekit.yaml"
+  - "data/.env.example"
   - "desktop/src-tauri/tauri.conf.json"
   - "docs/guides/hosting.md"
   - "docs/guides/running.md"
@@ -21,7 +19,7 @@ Windows service and forwards to http://localhost:8000; 2026.10.3 since 2026-10-2
 eMudhra certificate fix: winget still offered 2026.10.0, so GitHub's MSI, checksum-checked; docs/guides/running.md,
 "Updating cloudflared"). The domain is registered at domene.shop with its DNS on Cloudflare. `datslok.no`
 itself is the landing page: a third route on the tunnel (`datslok.no` → http://localhost:8000) and
-`LANDING_HOST=datslok.no` in the server's `.env`. Two Cloudflare Redirect Rules (302): "www to datslok.no"
+`LANDING_HOST=datslok.no` in the server's `data\.env`. Two Cloudflare Redirect Rules (302): "www to datslok.no"
 (`www.datslok.no` → https://datslok.no) and "app to download" (`app.datslok.no` →
 https://chat.datslok.no/download); their DNS records are proxied placeholders (A, 192.0.2.1), which must
 stay for the rules to work.
@@ -30,7 +28,7 @@ Voice: the tunnel also carries `voice.datslok.no` → http://localhost:7880 (Liv
 "published application route" in Cloudflare's Zero Trust dashboard, Networks → Tunnels → chatapp).
 The audio can't go through the tunnel (UDP), so the router forwards UDP 7882 (`livekit_udp`) and
 TCP 7881 (`livekit_tcp`) to the server PC (which has a DHCP reservation there), and two Windows
-Firewall rules ("LiveKit voice (UDP 7882)" / "(TCP 7881)") let them in, only to `livekit\livekit-server.exe`.
+Firewall rules ("LiveKit voice (UDP 7882)" / "(TCP 7881)") let them in, only to `external\livekit\livekit-server.exe`.
 The router's and the server PC's local addresses aren't written here (the repo is public): look them
 up on the server (`ipconfig`, "Default Gateway" is the router) when needed.
 

@@ -11,7 +11,7 @@ with me". Where those projects are: CLAUDE.local.md.
 - **Every mistake in Claude's work goes in `docs/MISTAKES.md`** (a crash, a command eaten or blocked by a hook, a
   bug, a tool misread), or raises its count and date there. At 3, propose a rule, skill or hook against it (the
   user's rule, 2026-12-03, from Caracal).
-- **Close what you start, in the same step:** a dev server, `voice.ps1 -Dev`, headless Edge, Expo, by process id.
+- **Close what you start, in the same step:** a dev server, `scripts\voice.ps1 -Dev`, headless Edge, Expo, by process id.
   One left on for the user to try is said so in the reply. Start long runs with the tool's background option, never
   a detached `Start-Process`: the Stop hook finds them in Claude's own process tree.
 - **Never say "still running"** without reading its output and the process list.

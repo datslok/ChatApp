@@ -1,6 +1,6 @@
 # Chattus, the AI bot
 
-Covers: `chattus.py`, `chattus.ps1`, `llama.ps1`, `dev-chattus.env.example`, `tools/make_bot.py`
+Covers: `chattus.py`, `tools/make_bot.py`, `scripts/chattus.ps1`, `scripts/llama.ps1`, `dev/chattus.env.example`
 
 How the chat's AI bot Chattus works: the model and where it runs, the bot program `chattus.py`, how he reads
 the chat and answers, and his tools (search, reading links and files, pictures, dice, polls, reminders, the
@@ -12,7 +12,7 @@ chat's manual). Chattus is milestone 23, still in progress: English, friendly, s
 
 Since 2026-10-13 he runs on **Claude Haiku 5.5**, until a better model is found:
 
-- `CHATTUS_MODEL=claude-haiku-5-5` and `ANTHROPIC_API_KEY` in the server's `.env`; the `anthropic` package.
+- `CHATTUS_MODEL=claude-haiku-5-5` and `ANTHROPIC_API_KEY` in the server's `data\.env`; the `anthropic` package.
 - Without `CHATTUS_MODEL` he's back on llama-server (below).
 - `ask()` is the one place that calls a model. For Claude, `for_claude` turns the OpenAI-shaped conversation
   into `system` + messages: image blocks from the data URLs, and no leading or trailing assistant message.
@@ -36,14 +36,14 @@ Exa.
 
 The model ran on the server's GTX 1070 (8 GB; i7-6700HQ, 16 GB RAM):
 
-- llama.cpp's `llama-server` in `llama/` (git-ignored). The version is `$LlamaVersion` in install.ps1: the
+- llama.cpp's `llama-server` in `external/llama/` (git-ignored). The version is `$LlamaVersion` in install.ps1: the
   CUDA 12.4 build + the cudart zip, checked against GitHub's digests.
 - The model: Qwen 3.5 9B Q4_K_M + its mmproj (for pictures), from `unsloth/Qwen3.5-9B-GGUF`, in
-  `llama/models/`.
-- Started by `llama.ps1` (task "ChatApp AI", log in logs\ai.log). `install.ps1 -AI` sets it all up;
+  `external/llama/models/`.
+- Started by `scripts/llama.ps1` (task "ChatApp AI", log in data\logs\ai.log). `install.ps1 -AI` sets it all up;
   `deploy.ps1 -AI` restarts it.
 - Settings: all layers on the GPU, 8K context, 1 slot, 4 threads, thinking off, listening only on
-  127.0.0.1:8080. Its key is `LLAMA_API_KEY` in `.env` (made on the server).
+  127.0.0.1:8080. Its key is `LLAMA_API_KEY` in `data\.env` (made on the server).
 - Measured: ~25 tokens/s, 7.1 GB VRAM, ~13% CPU, ~110 W.
 
 Tried and dropped:
@@ -56,12 +56,14 @@ A system prompt asking for 1–3 short sentences keeps answers chat-sized.
 
 ## The bot program
 
-The bot is `chattus.py`, run as the task "ChatApp bot" via `chattus.ps1` (log in logs\bot.log). `update.ps1`
-restarts it on every deploy (see [operations.md](operations.md)).
+The bot is `chattus.py`, run as the task "ChatApp bot" via `scripts/chattus.ps1` (log in data\logs\bot.log).
+`update.ps1` restarts it on every deploy (see [operations.md](operations.md)). He reads his settings from
+`data/.env` (`--env`), and keeps his own files beside it: `chattus-emoji.json` and `chattus-reminders.json` are
+in `data/` for the real bot and in `dev/` in development (the constructor's `folder`).
 
 ### His account and connection
 
-- The account Chattus is made by `tools/make_bot.py`: no email, a random password in `.env` as
+- The account Chattus is made by `tools/make_bot.py`: no email, a random password in `data/.env` as
   `CHATTUS_PASSWORD`, and `icon/chattuschattus_square.png` as his picture.
 - He logs in with `/login` and uses the normal WebSocket at 127.0.0.1:8000. No server changes were needed
   except the channel with key `"chattus"` (`HOME`); channel names come from "channels" messages.
@@ -118,8 +120,9 @@ restarts it on every deploy (see [operations.md](operations.md)).
 
 ### Development
 
-Run `.\chattus.ps1 -Dev` together with start.ps1 and `ssh -L 8080:127.0.0.1:8080 chatserver`. Its
-`dev-chattus.env` (git-ignored) has a dev.db Chattus password and the server's LLAMA_API_KEY.
+Run `.\scripts\chattus.ps1 -Dev` together with start.ps1 and `ssh -L 8080:127.0.0.1:8080 chatserver`. Its
+`dev\chattus.env` (git-ignored) has a dev\chat.db Chattus password (`tools\make_bot.py --data dev --env
+dev\chattus.env`) and the server's LLAMA_API_KEY.
 
 ## Answers and reactions
 
@@ -155,7 +158,7 @@ With Claude:
 ### Custom emoji
 
 A `LOOK_AT_EMOJI` job in the same queue describes each new emoji picture once (256 px, 8 words) into
-`chattus-emoji.json` (git-ignored, keyed by file name). The prompt lists them as ":name: (note)".
+`chattus-emoji.json` (in `data/`, git-ignored, keyed by file name). The prompt lists them as ":name: (note)".
 
 ## Web search
 
@@ -174,7 +177,7 @@ A `LOOK_AT_EMOJI` job in the same queue describes each new emoji picture once (2
 - Keyless by default. Its free limit is per IP and tight: it often refuses a second search within seconds
   ("rate limit" text -> `SearchRefused`).
 - Then `wikipedia_search` (the en.wikipedia.org API: search + intro extracts).
-- Optional `EXA_API_KEY` in .env (sent as `?exaApiKey=`).
+- Optional `EXA_API_KEY` in data\.env (sent as `?exaApiKey=`).
 - Tavily was dropped for Exa (Exa needs no account).
 - Exa is only for llama-server.
 
@@ -265,7 +268,7 @@ Qwen 9B got times wrong: reminders were tried on it and removed on 2026-10-13, t
 - `save_reminder` checks it (in the future, within a year, 20 per person; up to 5 min in the past = the next
   minute) and confirms the saved time.
 - A reminder asked for in a DM between friends goes to his own DM (no reply_to).
-- Kept in `chattus-reminders.json` (git-ignored, loaded only with Claude).
+- Kept in `chattus-reminders.json` (in `data/`, git-ignored, loaded only with Claude).
 - `watch_reminders` (every 30 s) queues `DELIVER_REMINDERS`; `deliver_reminders` joins the chat and sends
   "@name ⏰ what" as a reply, adding "(sorry, a bit late)" after 10 min.
 

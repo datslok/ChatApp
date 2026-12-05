@@ -14,7 +14,7 @@ button, **Add to Home Screen**.
 **Notifications while the chat is closed** (push notifications): Settings → Notifications → "Notifications
 on this device when the chat is closed", on each phone (or browser) that should get them. They come for
 DMs, mentions and calls, only while you're not looking at the chat on any device, and follow "Mute
-notifications". The server needs the VAPID keys in `.env` for this (see "The server: settings"). On an
+notifications". The server needs the VAPID keys in `data\.env` for this (see "The server: settings"). On an
 iPhone they only work in the installed app (Add to Home Screen), not in Safari itself.
 
 If the microphone or camera "isn't allowed" although the site allows it, Android may be blocking the
@@ -67,7 +67,7 @@ Log in with an account on the development server (create one in the browser at
 http://localhost:8001; the email verification link is printed in the server's window).
 
 To try calls (the Lounge, DM and group calls) from the phone, start the development LiveKit too
-(`.\voice.ps1 -Dev`) and pass its signalling port through as well:
+(`.\scripts\voice.ps1 -Dev`) and pass its signalling port through as well:
 
 ```powershell
 adb reverse tcp:7880 tcp:7880
@@ -96,15 +96,16 @@ every Android phone with Google Play keeps a connection to. It's free. You need 
    (it covers both) into `mobile\` (it says which project the app belongs to; git ignores it). Skip the
    rest of that page's steps: Expo does them.
 3. **Project settings → Service accounts → Generate new private key**. Save it as **firebase-key.json** in
-   the chat's folder, on your PC (for `start.ps1`) and on the server, where the chat reads it at start:
+   the chat's data folder: `dev\` on your PC (for `start.ps1`) and `data\` on the server, where the chat
+   reads it at start:
 
 ```powershell
-scp firebase-key.json chatserver:C:/ChatApp/firebase-key.json
+scp dev\firebase-key.json chatserver:C:/ChatApp/data/firebase-key.json
 ssh chatserver "Stop-ScheduledTask ChatApp; Start-ScheduledTask ChatApp"
 ```
 
    It lets whoever has it send notifications as your app: never commit it (git ignores it), keep it
-   out of chats and email. `export.ps1` and the nightly backup take it along with `.env`.
+   out of chats and email. `export.ps1` and the nightly backup take it along with `data\.env`.
 4. `npx expo prebuild --clean`, then `npx expo run:android`: the app now has Firebase in it.
 
 The app turns notifications on at its first start (Android asks whether it may); Settings →
@@ -122,7 +123,7 @@ Friends get the app from `/download` (on an Android phone it shows the Android a
 install file, straight from your server, no Play Store. After that it updates itself, in two ways:
 
 - **JavaScript** (most changes: screens, buttons, behaviour): `.\scripts\app-update.ps1` (which also deletes
-  all but the newest 3 updates, here and on the server, so `releases\` doesn't keep growing). It restarts the
+  all but the newest 3 updates, here and on the server, so the releases folders don't keep growing). It restarts the
   chat at the end, so every open app reconnects, fetches the new bundle
   ([expo-updates](https://docs.expo.dev/versions/latest/sdk/updates/), from your server's `/app-update`)
   and switches to it in a second, like the desktop app does, as soon as nothing would be lost (not in a
@@ -147,7 +148,7 @@ Once, before the first release:
    (`https://chat.example.com/?channel=...`) and password reset links (`/reset?token=...`, so the whole reset
    happens in the app) open in the app ("App Links"). Android only allows it if your server agrees, at
    `/.well-known/assetlinks.json`, which it makes from the package and key fingerprint that
-   `app-release.ps1` writes into `releases\android.json`. Android checks it when the app is installed, so
+   `app-release.ps1` writes into `android.json` (in `dev\releases\`, and the server's `data\releases\`). Android checks it when the app is installed, so
    it works from the first APK on (`adb shell pm get-app-links no.datslok.chat` on a phone shows
    "verified").
 2. The **release signing key**. Android only installs an update over an app signed with the same key,

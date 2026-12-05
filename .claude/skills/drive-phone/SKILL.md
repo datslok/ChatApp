@@ -24,7 +24,7 @@ then test what our app does after.
 
 ## Logging in
 
-dev.db's test accounts and their passwords: CLAUDE.local.md. Give the user the password instead of asking.
+dev/chat.db's test accounts and their passwords: CLAUDE.local.md. Give the user the password instead of asking.
 
 ## EBUSY on mobile\android
 

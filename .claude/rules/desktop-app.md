@@ -1,7 +1,7 @@
 ---
 paths:
   - "desktop/**"
-  - "releases/**"
+  - "dev/releases/**"
 ---
 
 # The Windows app

@@ -64,9 +64,12 @@ point `github.com` at that key in `$HOME\.ssh\config`, and clone with `git@githu
 
 ## 3. The server: settings (`.env`)
 
+Everything the chat keeps that isn't code goes in one folder, `data\`: the settings, the database, uploads
+and logs. The settings come first:
+
 ```powershell
-Copy-Item .env.example .env
-notepad .env
+Copy-Item data\.env.example data\.env
+notepad data\.env
 ```
 
 Every setting is explained in the file. The ones to change:
@@ -85,7 +88,7 @@ A random secret, made by PowerShell itself:
 $bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes); [Convert]::ToBase64String($bytes)
 ```
 
-`.env` holds your secrets: it's in `.gitignore`, so it never ends up on GitHub.
+`data\.env` holds your secrets: `data\` is in `.gitignore`, so none of it ever ends up on GitHub.
 
 ## 4. The server: install everything
 
@@ -130,7 +133,7 @@ needs no invite link (everyone after you does), and becomes the admin and the **
 admins can edit and delete anyone's messages and custom emoji, manage channels and roles, read the bug
 reports and ban people (Settings → Admin), and the owner can also make others admins there, or ban an
 admin. Nobody can ban the owner. Click
-the link in the email you get to verify your address (without `SMTP_HOST`, it's in `logs\chat.out.log`
+the link in the email you get to verify your address (without `SMTP_HOST`, it's in `data\logs\chat.out.log`
 instead).
 
 To make someone an admin from the server instead (or yourself, on a server from before owners existed):
@@ -144,7 +147,7 @@ cd C:\ChatApp
 
 - `https://chat.example.com` works, and you can make an account and chat.
 - Voice: join the **Lounge** with someone (or from your phone, off Wi-Fi) and hear each other. In
-  `logs\voice.log` near the top, LiveKit should say *"using external IPs"* with your public address.
+  `data\logs\voice.log` near the top, LiveKit should say *"using external IPs"* with your public address.
   If it says *"could not validate external IP"*, the router's forwarding isn't right yet.
 - Restart the server without logging in, and wait a minute: the chat should come back by itself.
 
@@ -171,7 +174,7 @@ new" page is yours to write (see [What's new](running.md#whats-new)), and the ic
 chat, the Windows app and creating an account). It's always at `https://chat.example.com/welcome`. To
 show it on your main domain (`https://example.com`) instead:
 
-1. In `.env`: `LANDING_HOST=example.com`, then restart the chat (`Stop-ScheduledTask ChatApp;
+1. In `data\.env`: `LANDING_HOST=example.com`, then restart the chat (`Stop-ScheduledTask ChatApp;
    Start-ScheduledTask ChatApp`).
 2. In the Zero Trust dashboard, add a third public hostname to your tunnel: `example.com` →
    `HTTP` → `localhost:8000` (the same as the chat: the server looks at which address was asked for).
@@ -190,7 +193,7 @@ your real chat), photographed with Edge; change its conversation to your liking.
 
 The **GIF** button next to the text box searches [GIPHY](https://giphy.com). It needs a key, which
 is free: make an account at [developers.giphy.com](https://developers.giphy.com), click **Create an
-App**, choose **API**, and give it a name and description. Put the key in `.env` as
+App**, choose **API**, and give it a name and description. Put the key in `data\.env` as
 `GIPHY_API_KEY=...`, then restart the chat (`Stop-ScheduledTask ChatApp; Start-ScheduledTask ChatApp`).
 
 How it works: the page asks your server, and your server asks GIPHY, so the key stays on the server.
@@ -204,7 +207,7 @@ searching ever loads anything from GIPHY. The age rating is `pg-13` (`GIF_RATING
 
 During a season, a small emoji sits on the corner of everyone's own picture at the bottom left, and
 clicking it plays that season's video. The seasons are `SEASONS` in `chatapp/pages.py` (Halloween: October, 🎃,
-`halloween.mp4`; Christmas: December, a Santa hat, `christmas.mp4`); add one with a line there. The videos aren't in git: they go in a `seasonal\` folder on
+`halloween.mp4`; Christmas: December, a Santa hat, `christmas.mp4`); add one with a line there. The videos aren't in git: they go in `data\seasonal\` on
 the server, from your PC with
 
 ```powershell

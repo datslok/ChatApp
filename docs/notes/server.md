@@ -1,9 +1,9 @@
 # The server
 
-Covers: `server.py`, `chatapp/__init__.py`, `chatapp/config.py`, `chatapp/db.py`, `chatapp/connections.py`, `chatapp/sessions.py`, `chatapp/users.py`, `tests/`, `pytest.ini`, `requirements.txt`, `requirements-dev.txt`, `setup.ps1`, `start.ps1`, `test.ps1`, `dev.env`, `dev-secrets.env.example`
+Covers: `server.py`, `chatapp/__init__.py`, `chatapp/config.py`, `chatapp/db.py`, `chatapp/connections.py`, `chatapp/sessions.py`, `chatapp/users.py`, `tests/`, `pytest.ini`, `requirements.txt`, `requirements-dev.txt`, `setup.ps1`, `start.ps1`, `test.ps1`, `dev/settings.env`, `dev/secrets.env.example`
 
 How the Python server is put together: `server.py` and the modules in `chatapp/`, the limits the pages
-need, the test suite, and the development settings in `dev.env`.
+need, the test suite, and where it keeps its data (`data/`, or `dev/` with the settings in `dev/settings.env`).
 
 ## server.py
 
@@ -87,9 +87,9 @@ Since 2026-10-18; how to run it is in the README, "Running the tests".
 - The tests are in `tests/`, run by `test.ps1` (pytest, in `requirements-dev.txt`; settings in `pytest.ini`). A
   whole run then runs the docs check and the tools' tests ([claude-code.md](claude-code.md)).
 - `conftest.py` starts a real uvicorn server on port 8011 with:
-  - a temporary DATABASE_FILE/UPLOAD_DIR;
+  - `DATA_DIR` a temporary folder: its own chat.db and uploads, and no releases, seasonal videos or Firebase key;
   - REQUIRE_INVITE=1;
-  - no keys: SECRETS stripped, FIREBASE_KEY_FILE pointed nowhere, test LiveKit/VAPID values.
+  - no keys: SECRETS stripped, test LiveKit/VAPID values.
 - The owner registers first.
 - `server.person()` = invite + register + the /verify link, read from the server's printed emails (its log).
 - Helpers: `Socket.wait_for/nothing/drain/join/say`.
@@ -105,8 +105,15 @@ expecting an answer.
 
 **Tests come first and are seen to fail** (since 2026-12-05; how: the `add-test` skill).
 
-## dev.env
+## The data folders
 
-`dev.env` holds the development settings for start.ps1. It has its own `dev.db` and `dev-uploads/`, so tests
-never touch the real chat's `chat.db` and `uploads/`. It has no secrets and is committed (see
-[operations.md](operations.md)).
+Everything the server keeps that isn't code is in one folder, `DATA_DIR` (config.py, since 2026-12-05): `data/`
+by default, the real chat's. config.py builds every path from it: `DATABASE_FILE` (chat.db), `UPLOAD_DIR`,
+`RELEASES_DIR`, `SEASONAL_DIR` and `FIREBASE_KEY_FILE`. They are constants, not settings of their own, so a
+forgotten setting can never mix the two chats.
+
+- `dev/settings.env` holds the development settings for start.ps1, with `DATA_DIR=dev`: its own `dev/chat.db`,
+  `dev/uploads/` and the rest, so trying things never touches the real chat's `data/`. It has no secrets and
+  is committed; `dev/secrets.env` (git-ignored, from its `.example`) adds the keys (see
+  [operations.md](operations.md)).
+- The tests and `tools/make_screenshot.py` point `DATA_DIR` at a temporary folder.

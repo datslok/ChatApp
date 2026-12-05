@@ -24,8 +24,8 @@ Push notifications use Web Push, with the `pywebpush` package. Server code: push
 
 ### Keys and subscriptions
 
-- The VAPID keys are in `.env`, made by `tools/make_vapid_keys.py`. They were made on the server itself, so the
-  private key never left it. Development ones are in `dev.env`.
+- The VAPID keys are in `data\.env`, made by `tools/make_vapid_keys.py`. They were made on the server itself, so
+  the private key never left it. Development ones are in `dev/settings.env`.
 - The `push_subscriptions` table has one row per device.
 - `/push/subscribe` and `/push/unsubscribe` only accept https endpoints at the known push services, against SSRF.
 - The switch is in Settings → Notifications (notifications.js). It isn't in the Windows app.
@@ -56,11 +56,11 @@ rings").
 
 Since 2026-11-26, after "I got no notification on my phone" (she was away from her PC, shown as idle) could only be
 guessed at: every push that should notify (a message, a friend request, a call) writes one line per person to
-stdout, which serve.ps1 sends to `logs\chat.out.log`: `2026-11-26 00:11:02 push message in dm:3:7 for kari (7):
+stdout, which scripts/serve.ps1 sends to `data\logs\chat.out.log`: `2026-11-26 00:11:02 push message in dm:3:7 for kari (7):
 sent to the phone app`, or `not sent, ` + why_no_push's reason, `no device with push on (or all muted)`, or
 `FAILED: ...`. Names and ids only, never the text; bots are left out.
 
-- serve.ps1 runs Python with `-u`: before, prints sat in an 8 KB buffer and chat.out.log stayed empty for days, so
+- scripts/serve.ps1 runs Python with `-u`: before, prints sat in an 8 KB buffer and chat.out.log stayed empty for days, so
   even "A push to the phone app failed" lines never showed up.
 - tests/test_people.py `test_pushes_follow_the_pc_and_are_logged` reads the test server's log for these lines.
 

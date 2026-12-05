@@ -1,4 +1,4 @@
-# From the development PC: change one value in the server's .env (a new API key, a new password), then
+# From the development PC: change one value in the server's data\.env (a new API key, a new password), then
 # restart the chat and the bot there so they read it.
 #
 #   .\scripts\set-server-secret.ps1                     Chattus's Anthropic API key (ANTHROPIC_API_KEY)
@@ -51,7 +51,7 @@ if ($Name -eq "ANTHROPIC_API_KEY" -and -not $value.StartsWith("sk-ant-")) {
 }
 
 # What runs on the server, in its PowerShell: read the value from the input, swap the line "NAME=..."
-# in .env for "NAME=<value>" (everything else stays as it was, line endings too), then restart the
+# in data\.env for "NAME=<value>" (everything else stays as it was, line endings too), then restart the
 # chat and the bot like scripts\server\update.ps1 does. It answers with one line saying how it went.
 $remote = @'
 $ErrorActionPreference = "Stop"
@@ -64,7 +64,7 @@ $root = "__FOLDER__"
 $value = [Console]::In.ReadLine()
 if ($value) { $value = $value.TrimStart([char]0xFEFF).Trim() }
 if (-not $value) { "NOVALUE"; exit 2 }
-$path = Join-Path $root ".env"
+$path = Join-Path $root "data\.env"
 $text = [IO.File]::ReadAllText($path)
 $newline = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
 $lines = $text -split "`r?`n"
@@ -108,7 +108,7 @@ $answer = ($answer | Select-Object -Last 1)
 if ($answer -like "CHANGED*") {
     Write-Host "$Name is changed in the server's .env." -ForegroundColor Green
     if ($answer -like "*chat=True*") { Write-Host "The chat is running." } else { Write-Host "The chat isn't running yet: check with .\scripts\deploy.ps1 or on the server." -ForegroundColor Yellow }
-    if ($answer -like "*bot=True*") { Write-Host "The bot is running: send Chattus a message to try it." } else { Write-Host "The bot isn't running (or isn't set up there): look at logs\bot.log on the server." -ForegroundColor Yellow }
+    if ($answer -like "*bot=True*") { Write-Host "The bot is running: send Chattus a message to try it." } else { Write-Host "The bot isn't running (or isn't set up there): look at data\logs\bot.log on the server." -ForegroundColor Yellow }
 } elseif ($answer -like "NOTFOUND 0*") {
     Write-Host "$Name isn't in the server's .env (check the spelling). Nothing changed." -ForegroundColor Yellow
     exit 1

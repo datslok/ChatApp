@@ -52,8 +52,9 @@ line breaks. Each command's program is its first word after PowerShell's `&` and
 
 - **AI attribution in a commit** (the user's global rule: they're the only author), in `-m` text or a `-F` file.
 - **`--no-verify`** on a commit, push or merge: it would skip the personal check.
-- **A secret staged for a commit** (`.env`, `dev-secrets.env`, `firebase-key.json`, keys like `.jks` and `.key`,
-  `CLAUDE.local.md`), or forced past .gitignore with `git add -f`.
+- **A secret staged for a commit** (`.env`, `dev/secrets.env`, `dev/chattus.env`, `firebase-key.json`, keys like
+  `.jks` and `.key`, `CLAUDE.local.md`, and anything in `data/` but its `.env.example`: the real chat's database
+  and uploads), or forced past .gitignore with `git add -f`.
 - **`npm install <package>` in `mobile/`:** `npx expo install` picks the versions Expo SDK 57 expects. `npm ci`
   passes.
 - **Stopping programs by name** (`Stop-Process -Name`, `taskkill /IM`, `pkill`, `Get-Process notepad |

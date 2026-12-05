@@ -4,11 +4,12 @@ He's an ordinary account (made by tools/make_bot.py) that logs in like the brows
 to the chat over the same WebSocket. His answers come from the language model that llama.ps1 runs
 on this PC (llama-server, at http://127.0.0.1:8080).
 
-    python chattus.py                    # the real chat (http://127.0.0.1:8000), settings from .env
-    python chattus.py --chat http://127.0.0.1:8001 --env dev-chattus.env     # the development chat
+    python chattus.py                    # the real chat (http://127.0.0.1:8000), settings from data/.env
+    python chattus.py --chat http://127.0.0.1:8001 --env dev/chattus.env     # the development chat
 
-The env file needs CHATTUS_PASSWORD (tools/make_bot.py) and LLAMA_API_KEY (install.ps1 -AI).
-On the server PC, a scheduled task runs this through chattus.ps1 (see scripts\\server\\install.ps1).
+The env file needs CHATTUS_PASSWORD (tools/make_bot.py) and LLAMA_API_KEY (install.ps1 -AI). His own
+files (EMOJI_NOTES, REMINDERS) are kept in the env file's folder: data/, or dev/ in development.
+On the server PC, a scheduled task runs this through scripts\\chattus.ps1 (see scripts\\server\\install.ps1).
 
 How he hears everything: a connection is "in" one channel at a time and only gets that channel's
 messages in full. For any other channel it gets {"type": "unread"}, with a "notify" when the message
@@ -182,7 +183,7 @@ CLAUDE_PICTURE_SIZE = 1568     # the size Claude reads best (bigger ones it shri
 CLAUDE_PICTURE_LOOKBACK = 10   # ... in this many messages before the one he answers,
 CLAUDE_EARLIER_PICTURES = 3    # ... at most this many pictures
 MAX_FILES_PER_MESSAGE = 10     # the server's limit: he sees every picture of the message he answers
-EMOJI_NOTES = Path("chattus-emoji.json")  # what each custom emoji shows, in his words (git-ignored)
+EMOJI_NOTES = "chattus-emoji.json"  # what each custom emoji shows, in his words (in his folder, git-ignored)
 
 # Files he can read, only with Claude: PDFs (Claude reads their text and pages) and text files, chosen
 # like pictures (the one he's answering, and the newest in the few messages before it).
@@ -227,7 +228,7 @@ MAX_DICE = 20
 MAX_SIDES = 1000
 
 # Reminders (only with Claude): kept in a file, so restarts and deploys don't lose them. This PC's clock.
-REMINDERS = Path("chattus-reminders.json")  # (git-ignored)
+REMINDERS = "chattus-reminders.json"  # (in his folder, git-ignored)
 REMINDER_TIME = "%Y-%m-%d %H:%M"         # how a reminder's "at" is written in the file
 REMINDER_CHECK = 30                      # seconds between looking for due reminders
 MAX_REMINDERS_PER_PERSON = 20
@@ -517,8 +518,11 @@ def roll_dice(spec):
 
 
 class Chattus:
-    def __init__(self, chat_url, llama_url, password, llama_key, exa_key=None, claude_model=None, anthropic_key=None):
+    def __init__(self, chat_url, llama_url, password, llama_key, folder, exa_key=None, claude_model=None,
+                 anthropic_key=None):
         self.chat_url = chat_url
+        self.emoji_notes_file = folder / EMOJI_NOTES  # his own files: in his env file's folder (data/ or dev/)
+        self.reminders_file = folder / REMINDERS
         self.llama_url = llama_url
         self.password = password
         self.llama_key = llama_key
@@ -541,7 +545,8 @@ class Chattus:
         self.groups = {}         # group DMs he's in: key -> {"key", "name", "members"}, from "groups"
         self.emoji = {}         # custom emoji id -> name, for turning <:17> into :pog:
         self.emoji_files = {}   # custom emoji id -> its picture's file name
-        self.emoji_notes = json.loads(EMOJI_NOTES.read_text(encoding="utf-8")) if EMOJI_NOTES.exists() else {}
+        self.emoji_notes = (json.loads(self.emoji_notes_file.read_text(encoding="utf-8"))
+                            if self.emoji_notes_file.exists() else {})
         # (file name -> what it shows, like "a surprised face": a replaced picture gets a new file name)
         self.allowed_emoji = set()  # every emoji the server accepts as a reaction (static/emoji.json)
         self.manual = ""        # with Claude: how the chat works, for the prompt (load_manual)
@@ -558,8 +563,8 @@ class Chattus:
         self.friends = set()    # user ids of his friends (a DM needs a friendship)
         # Waiting reminders, only with Claude: [{"user_id", "name", "channel", "reply_to", "at", "what"}, ...]
         self.reminders = []
-        if self.claude and REMINDERS.exists():
-            self.reminders = json.loads(REMINDERS.read_text(encoding="utf-8"))
+        if self.claude and self.reminders_file.exists():
+            self.reminders = json.loads(self.reminders_file.read_text(encoding="utf-8"))
 
     # ---------- Connecting ----------
 
@@ -736,7 +741,7 @@ class Chattus:
                 {"type": "image_url", "image_url": {"url": picture}},
             ]}], max_tokens=30, temperature=0.2).strip().rstrip(".")
             self.emoji_notes[file] = note[:100]
-            EMOJI_NOTES.write_text(json.dumps(self.emoji_notes, indent=1, ensure_ascii=False), encoding="utf-8")
+            self.emoji_notes_file.write_text(json.dumps(self.emoji_notes, indent=1, ensure_ascii=False), encoding="utf-8")
             log(f"Looked at :{name}: -> {note!r}")
 
     async def join(self, channel):
@@ -885,7 +890,7 @@ class Chattus:
         return f"⏰ Okay! I'll remind you on {when}{note}: {what}"
 
     def save_reminders(self):
-        REMINDERS.write_text(json.dumps(self.reminders, indent=1, ensure_ascii=False), encoding="utf-8")
+        self.reminders_file.write_text(json.dumps(self.reminders, indent=1, ensure_ascii=False), encoding="utf-8")
 
     async def watch_reminders(self):
         """Every REMINDER_CHECK seconds: is a reminder due? Then deliver them through the queue (a
@@ -1381,7 +1386,7 @@ async def main():
     parser = argparse.ArgumentParser(description="Chattus, the chat's AI bot.")
     parser.add_argument("--chat", default="http://127.0.0.1:8000", help="the chat server (default: the real one)")
     parser.add_argument("--llama", default="http://127.0.0.1:8080", help="llama-server (default: on this PC)")
-    parser.add_argument("--env", default=".env", help="the env file with CHATTUS_PASSWORD and LLAMA_API_KEY")
+    parser.add_argument("--env", default="data/.env", help="the env file with CHATTUS_PASSWORD and LLAMA_API_KEY")
     args = parser.parse_args()
 
     settings = read_env(args.env)
@@ -1394,7 +1399,7 @@ async def main():
 
     while True:  # forever: when the chat restarts (every deploy), the connection drops; log in again
         bot = Chattus(args.chat, args.llama, settings["CHATTUS_PASSWORD"], settings.get("LLAMA_API_KEY"),
-                      settings.get("EXA_API_KEY") or None, claude_model, settings.get("ANTHROPIC_API_KEY"))
+                      Path(args.env).parent, settings.get("EXA_API_KEY") or None, claude_model, settings.get("ANTHROPIC_API_KEY"))
         try:
             await bot.run()
             log("The connection closed.")

@@ -2,29 +2,48 @@
 __pycache__/
 *.pyc
 
-# Secrets: passwords, API keys, etc. Never commit these.
+# The real chat's data folder: the database, uploads, releases, seasonal videos, .env (the secrets),
+# Firebase's key, the bot's own files and the logs. Only the template for .env is committed.
+/data/*
+!/data/.env.example
+
+# Development's data folder, the same shape (start.ps1 uses it through DATA_DIR=dev), and your own files
+# for trying things out. Only the settings without secrets and the templates are committed.
+/dev/*
+!/dev/settings.env
+!/dev/*.example
+
+# Downloaded programs: LiveKit (scripts\server\install.ps1, or by hand), llama-server and its model (-AI)
+/external/
+
+# Secrets anywhere, whatever the folder: never commit these.
 .env
-dev-chattus.env
-dev-secrets.env
-# Firebase: the server's key for sending phone pushes, and the phone app's project file
+*.env
+!*.env.example
+!/dev/settings.env
 firebase-key.json
 mobile/google-services.json
 
-# The AI bot's notes on what each custom emoji shows (remade by itself when missing)
-chattus-emoji.json
-# ... and the reminders people asked him for (with Claude)
-chattus-reminders.json
-
-# The SQLite database (holds everyone's messages and accounts)
+# SQLite databases anywhere (they hold everyone's messages and accounts)
 *.db
 *.sqlite3
 
-# Uploaded images and files (your friends' photos don't belong on GitHub)
-uploads/
-dev-uploads/
+# The server PC's Python environment
+.venv/
 
-# Backup copies of the database and uploads
-backups/
+# Moving the server: holds the secrets and everyone's messages
+chatapp-data.zip
+
+# The layout before data/ and dev/ (until scripts\server\move-to-data.ps1 has moved them)
+/uploads/
+/dev-uploads/
+/releases/
+/seasonal/
+/livekit/
+/llama/
+/logs/
+/backups/
+/chattus-*.json
 
 # Editor and OS clutter
 .vscode/
@@ -34,28 +53,6 @@ Thumbs.db
 desktop/node_modules/
 desktop/src-tauri/target/
 desktop/src-tauri/gen/
-
-# The seasonal easter egg's videos (scripts/seasonal-upload.ps1 copies them to the server)
-/seasonal/
-
-# Desktop app installers, served at /releases/ for the app's automatic updates
-releases/
-
-# The LiveKit server program (downloaded, see CLAUDE.md)
-livekit/
-
-# The AI bot's llama-server and language model (downloaded by scripts\server\install.ps1 -AI)
-llama/
-
-# The server PC's Python environment and logs (made by server-install.ps1)
-.venv/
-logs/
-
-# Moving the server: holds the secrets and everyone's messages
-chatapp-data.zip
-
-# Your own files kept next to the code, never committed (like videos for trying things out)
-external/
 
 # Claude Code: this PC's own notes and settings (CLAUDE.local.md: paths, keys' places, test passwords)
 CLAUDE.local.md

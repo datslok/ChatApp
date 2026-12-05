@@ -6,9 +6,9 @@ script is for everything else: an admin on a server without an owner, or fixing 
 The server checks is_admin on every action, so no restart is needed.
 
 Run it from the project folder:
-    python tools/make_admin.py alex                    # make alex an admin (in the real chat.db)
+    python tools/make_admin.py alex                    # make alex an admin (in the real data/chat.db)
     python tools/make_admin.py alex --remove           # take it away again
-    python tools/make_admin.py alex --db dev.db        # in the development database
+    python tools/make_admin.py alex --db dev/chat.db   # in the development database
     python tools/make_admin.py --list                  # who's an admin?
 """
 import argparse
@@ -19,7 +19,7 @@ import sys
 parser = argparse.ArgumentParser(description="Make someone an admin, or take it away.")
 parser.add_argument("username", nargs="?", help="whose admin status to change")
 parser.add_argument("--remove", action="store_true", help="take admin away instead of giving it")
-parser.add_argument("--db", default="chat.db", help="which database (default: chat.db, the real chat)")
+parser.add_argument("--db", default="data/chat.db", help="which database (default: data/chat.db, the real chat)")
 parser.add_argument("--list", action="store_true", help="show who's an admin")
 args = parser.parse_args()
 

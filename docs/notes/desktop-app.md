@@ -93,7 +93,8 @@ Since 0.1.29 (fullscreen.rs, the page's side is ui.js `goFullscreen`, used by vi
   the app), shows the progress.
 - To test it: `npm run tauri dev -- --config pretend.json` with `{"version": "0.1.0"}` in pretend.json, so the
   live version counts as an update.
-- `releases/` holds the app's installers and `latest.json`, served without login at `/releases/`
+- The data folder's `releases/` (`data/releases/` on the server, `dev/releases/` on the dev PC, config.py's
+  `RELEASES_DIR`) holds the app's installers and `latest.json`, served without login at `/releases/`
   (git-ignored). The app checks `latest.json` at startup and installs a newer version by itself.
 
 ### The signing key

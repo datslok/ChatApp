@@ -16,12 +16,12 @@ from PIL import Image, ImageOps, ImageSequence
 
 from chatapp.config import (
     IMAGE_TYPES, MAX_CROP_SIDE, MAX_FILENAME_LENGTH, MAX_GIF_FRAMES, MAX_GIF_SIZE, MAX_UPLOAD_SIZE,
-    PICTURE_EXTENSIONS, PICTURE_KINDS, SHOWN_TYPES, UPLOAD_DIR, VIDEO_TYPES
+    PICTURE_EXTENSIONS, PICTURE_KINDS, SEASONAL_DIR, SHOWN_TYPES, UPLOAD_DIR, VIDEO_TYPES
 )
 from chatapp.db import db
 from chatapp.sessions import current_user
 from chatapp.access import can_join
-from chatapp.pages import SEASONAL_DIR, SEASONS
+from chatapp.pages import SEASONS
 
 router = APIRouter()
 

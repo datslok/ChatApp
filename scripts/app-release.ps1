@@ -4,14 +4,14 @@
 # phone app".
 #
 #   .\scripts\app-release.ps1            build, then upload to the server
-#   .\scripts\app-release.ps1 -NoUpload  only build (the APK lands in releases\)
+#   .\scripts\app-release.ps1 -NoUpload  only build (the APK lands in dev\releases\)
 #   .\scripts\app-release.ps1 -ViaGitHub away from home: the APK goes through GitHub (send-to-server.ps1)
 #
 # 1. Raises the version in mobile\app.json (1.0.3 -> 1.0.4, and versionCode, which Android compares),
 #    and commits that.
 # 2. Builds the release APK, signed with the release key (mobile\plugins\release-signing.js; the key and
 #    its password are in your user folder, never in git), and checks who signed it.
-# 3. Puts it in releases\ as ChatApp-android-<version>.apk, with releases\android.json naming it (and
+# 3. Puts it in dev\releases\ as ChatApp-android-<version>.apk, with android.json there naming it (and
 #    the commit it was built from, so app-update.ps1 knows what native code the phones have; and the
 #    package and the key's fingerprint, from which the server makes /.well-known/assetlinks.json, the
 #    file that lets the app open the chat's links).
@@ -21,6 +21,8 @@
 param([switch]$NoUpload, [switch]$ViaGitHub)
 
 $ServerFolder = "C:/ChatApp"  # where the code is on the server PC (scp prefers / in paths)
+$ServerReleases = "$ServerFolder/data/releases"  # what the server serves at /download/android
+$releases = "dev\releases"  # this PC's copy (git-ignored)
 $root = Split-Path $PSScriptRoot
 Set-Location $root
 
@@ -92,27 +94,27 @@ $digest = ($certificates | Select-String "Signer #1 certificate SHA-256 digest: 
 $fingerprint = (($digest.ToUpper() -split '(..)') -ne '') -join ':'
 $package = (Get-Content mobile\app.json -Raw | ConvertFrom-Json).expo.android.package
 
-# 3. Commit the version, then releases\: the APK and android.json.
+# 3. Commit the version, then dev\releases\: the APK and android.json.
 git add mobile/app.json
 git commit -q -m "Phone app $version"
 git push -q
 $apk = "ChatApp-android-$version.apk"
-New-Item -ItemType Directory releases -Force | Out-Null
-Copy-Item $built "releases\$apk"
+New-Item -ItemType Directory $releases -Force | Out-Null
+Copy-Item $built "$releases\$apk"
 @{
     version = $version; versionCode = [int]$versionCode; apk = $apk; commit = (git rev-parse HEAD)
     package = $package; fingerprint = $fingerprint
 } |
-    ConvertTo-Json | Set-Content releases\android.json -Encoding ascii
-Get-ChildItem releases -File -Filter "ChatApp-android-*.apk" | Where-Object Name -ne $apk | Remove-Item
-$size = [math]::Round((Get-Item "releases\$apk").Length / 1MB, 1)
-Write-Host "Built releases\$apk ($size MB)."
+    ConvertTo-Json | Set-Content "$releases\android.json" -Encoding ascii
+Get-ChildItem $releases -File -Filter "ChatApp-android-*.apk" | Where-Object Name -ne $apk | Remove-Item
+$size = [math]::Round((Get-Item "$releases\$apk").Length / 1MB, 1)
+Write-Host "Built $releases\$apk ($size MB)."
 if ($NoUpload) { exit 0 }
 
 # 4. Upload: the APK first, android.json last (a phone that checks meanwhile never sees a missing APK).
 . .\scripts\send-to-server.ps1
-if (-not (Send-ToServer "releases\$apk" "$ServerFolder/releases" -ViaGitHub:$ViaGitHub)) { Write-Host "Copying the APK failed (see above)."; exit 1 }
-scp releases\android.json "chatserver:$ServerFolder/releases/"
+if (-not (Send-ToServer "$releases\$apk" "$ServerReleases" -ViaGitHub:$ViaGitHub)) { Write-Host "Copying the APK failed (see above)."; exit 1 }
+scp "$releases\android.json" "chatserver:$ServerReleases/"
 if ($LASTEXITCODE -ne 0) { Write-Host "Copying android.json failed (see above)."; exit 1 }
-ssh chatserver "Get-ChildItem $ServerFolder/releases -File -Filter 'ChatApp-android-*.apk' | Where-Object { `$_.Name -ne '$apk' } | Remove-Item -Verbose"
+ssh chatserver "Get-ChildItem $ServerReleases -File -Filter 'ChatApp-android-*.apk' | Where-Object { `$_.Name -ne '$apk' } | Remove-Item -Verbose"
 Write-Host "Done: phones offer version $version when they next connect, and /download/android gives it." -ForegroundColor Green

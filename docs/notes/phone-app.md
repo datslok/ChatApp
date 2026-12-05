@@ -171,7 +171,7 @@ Since 2026-10-15.
   - Save cuts a still into WebP; a GIF goes whole with ?left&top&width&height, like the web.
 - The season easter egg: `src/SeasonScreen.js`, `SeasonBadge` on your panel picture (a 4px-padded box so more of it
   takes taps), and the video in `src/VideoScreen.js`.
-- dev.db's "phone" account is admin and owner (password in my memory).
+- dev/chat.db's "phone" account is admin and owner (password in my memory).
 
 ## App Links
 
@@ -204,8 +204,9 @@ Since 2026-10-15.
 ### Live updates (expo-updates)
 
 - **expo-updates** with runtimeVersion policy appVersion (fingerprint hashed generated folders), against
-  pages.py's `/app-update`: Expo's protocol 1, the newest `releases/app-updates/<version>/*.json`, URLs filled
-  from PUBLIC_URL, 204 when none. Files are in `releases/app-assets/<md5>.<ext>`, immutable.
+  pages.py's `/app-update`: Expo's protocol 1, the newest `releases/app-updates/<version>/*.json` in the data folder
+  (`data/` on the server), URLs filled from PUBLIC_URL, 204 when none. Files are in
+  `releases/app-assets/<md5>.<ext>` there, immutable.
 - `src/liveUpdates.js` checks at every connect and on return to the app, and switches with Updates.reloadAsync
   when safe (no call, trays, share or popup). The view and drafts are kept through cache reload-state.json
   (`restored`). The user's wish, like the desktop's reload.
@@ -235,8 +236,9 @@ Since 2026-10-15.
 ### New APKs
 
 - `scripts/app-release.ps1`: bumps version + versionCode, commits "Phone app x", prebuild + gradlew
-  app:assembleRelease, checks that apksigner says CN=ChatApp, writes `releases/ChatApp-android-<v>.apk` +
-  `releases/android.json` {version, versionCode, apk, commit}, scp, removes old APKs. The hyphens keep them out of
+  app:assembleRelease, checks that apksigner says CN=ChatApp, writes `dev/releases/ChatApp-android-<v>.apk` +
+  `dev/releases/android.json` {version, versionCode, apk, commit}, copies both to the server's `data/releases/`,
+  removes old APKs. The hyphens keep them out of
   release-upload.ps1's `ChatApp_*` clean-up.
 - In the app: `src/appUpdate.js` + `src/UpdateScreen.js` (release builds only). When android.json is newer than
   Updates.runtimeVersion (checked at start, every connect and after calls), a "A new version" popup; the download
@@ -249,7 +251,7 @@ Since 2026-10-15.
 
 ## Development gotchas
 
-- dev.db has the test accounts "phone", "phone2" and "tester" (phone's friends both).
+- dev/chat.db has the test accounts "phone", "phone2" and "tester" (phone's friends both).
 - `prebuild --clean` failing with EBUSY on `android/`: the adb server started by run:android stands in it
   (`adb kill-server`).
 - Expo's dev-menu gear can cover the top bar's buttons in development builds: drag it.

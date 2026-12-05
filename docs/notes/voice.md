@@ -1,6 +1,6 @@
 # Voice, calls and screen sharing
 
-Covers: `chatapp/voice.py`, `static/js/rooms.js`, `static/js/voice.js`, `static/js/video.js`, `static/app-audio.js`, `livekit.yaml`, `voice.ps1`, `tools/get_rnnoise.py`, `tools/make_call_sounds.py`
+Covers: `chatapp/voice.py`, `static/js/rooms.js`, `static/js/voice.js`, `static/js/video.js`, `static/app-audio.js`, `scripts/livekit.yaml`, `scripts/voice.ps1`, `tools/get_rnnoise.py`, `tools/make_call_sounds.py`
 
 How voice works: the self-hosted LiveKit server, calls in DMs and groups, the floating call window, speaking
 rings, and screen shares with their sound. What the web page does to the microphone (noise suppression, the gate,
@@ -11,12 +11,12 @@ push to talk) is in [voice-mic.md](voice-mic.md). The phone app's side of calls 
 
 Voice runs on a self-hosted LiveKit server.
 
-- The program is `livekit/livekit-server.exe`, downloaded from github.com/livekit/livekit/releases (the
+- The program is `external/livekit/livekit-server.exe`, downloaded from github.com/livekit/livekit/releases (the
   windows_amd64 zip) and checked against `checksums.txt`. It is git-ignored.
 - The server PC gets it from scripts\server\install.ps1, whose `$LiveKitVersion` should match this PC's (see
   [operations.md](operations.md)).
-- Its settings are in `livekit.yaml`; it is started by `voice.ps1`.
-- Its key and secret are `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` in `.env`.
+- Its settings are in `scripts/livekit.yaml`; it is started by `scripts/voice.ps1`.
+- Its key and secret are `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` in `data\.env`.
 
 | Port | Protocol | Use | How it gets in |
 |------|----------|-----|----------------|
@@ -122,7 +122,7 @@ reports about 5 s late. Nothing bad for the phone.
 Chromium on Windows only uses the graphics card (Media Foundation, e.g. NVENC) for H.264 profile `42001f`. For
 LiveKit's default `42e01f` it uses OpenH264 on the CPU.
 
-- So `livekit.yaml`'s `enabled_codecs` adds the `42001f` fmtp line.
+- So `scripts/livekit.yaml`'s `enabled_codecs` adds the `42001f` fmtp line.
 - It must keep plain `video/h264` too: LiveKit checks the name alone first, and without it falls back to VP8.
 - Changing it needs `deploy.ps1 -Voice`, which ends ongoing calls.
 - To check, the connection popup (voice.js) shows each share's encoder, profile and "held back by".

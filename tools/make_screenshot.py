@@ -1,5 +1,5 @@
 """Makes the landing page's screenshot (static/landing/screenshot.png) on a throwaway chat: never the
-real one, never dev.db. Run it again when the chat's look changes:
+real one, never dev/chat.db. Run it again when the chat's look changes:
 
     python tools/make_screenshot.py            (with the chatapp environment's Python, like start.ps1)
 
@@ -77,10 +77,10 @@ def avatar(emoji, colour):
 
 
 async def main(work):
-    db_file = work / "shot.db"
-    env = {**os.environ, "DATABASE_FILE": str(db_file), "UPLOAD_DIR": str(work / "uploads"),
+    db_file = work / "chat.db"
+    env = {**os.environ, "DATA_DIR": str(work),  # its own data folder: chat.db, uploads/, no Firebase key
            "REQUIRE_INVITE": "0", "PUBLIC_URL": SERVER, "SMTP_HOST": "", "VAPID_PUBLIC_KEY": "",
-           "VAPID_PRIVATE_KEY": "", "FIREBASE_KEY_FILE": str(work / "none.json"), "LIVEKIT_URL": "",
+           "VAPID_PRIVATE_KEY": "", "LIVEKIT_URL": "",
            "GIPHY_API_KEY": "", "LANDING_HOST": ""}
     server = subprocess.Popen([sys.executable, "-m", "uvicorn", "server:app", "--port", str(PORT)],
                               cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -109,7 +109,7 @@ async def main(work):
             request("/settings/profile", {"status": PEOPLE[name][4], "bio": ""}, cookies[name])
 
         # Chattus, the bot, with his own picture and a password in a file of the throwaway folder.
-        subprocess.run([sys.executable, "tools/make_bot.py", "--db", str(db_file), "--uploads", str(work / "uploads"),
+        subprocess.run([sys.executable, "tools/make_bot.py", "--data", str(work),
                         "--env", str(work / "bot.env")], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
         bot_password = (work / "bot.env").read_text().split("CHATTUS_PASSWORD=")[1].split()[0]
         cookies["Chattus"] = request("/login", {"username": "Chattus", "password": bot_password})[1]

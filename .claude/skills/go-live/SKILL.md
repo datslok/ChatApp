@@ -16,7 +16,7 @@ the desktop release: `docs/guides/desktop-app.md`, "Releasing a version"; the ph
    (`scripts\app-release.ps1`), so tell the user.
 3. **The Windows app's own code changed** (`desktop/src-tauri`, the icon, plugins): release it, as part of the job,
    unless the user says to hold it. Raise the version, build and sign (`npm run tauri build` in `desktop\`), update
-   `releases\latest.json`, then `scripts\release-upload.ps1` (which also deploys).
+   `dev\releases\latest.json`, then `scripts\release-upload.ps1` (which also deploys).
 4. **From away** (the laptop, outside the home network): every release script with `-ViaGitHub`.
 5. **Check it's running:** the script ends with "The chat is running."; git's "From github.com" on stderr is
    harmless. For anything friends will test, say what to try and that the logs can show what happened

@@ -6,11 +6,11 @@ description: Use when something went wrong on the live chat (no notification, a 
 # Reading the live server's logs
 
 Which log holds what: `docs/guides/running.md`, "Handy commands (on the server)". The chat runs from
-`C:\ChatApp` on the server; its logs are in `C:\ChatApp\logs\`.
+`C:\ChatApp` on the server; its logs are in `C:\ChatApp\data\logs\`.
 
 - **Over SSH from the dev PC** (the user prefers that to walking to the laptop). The server's shell is Windows:
   `findstr` works plainly, while a PowerShell one-liner's `$_` gets eaten by the quoting, so prefer
-  `ssh chatserver "findstr /C:\"push call\" C:\chatapp\logs\chat.out.log"` and filter with `tail`/`grep` here.
+  `ssh chatserver "findstr /C:\"push call\" C:\chatapp\data\logs\chat.out.log"` and filter with `tail`/`grep` here.
 - **Get the time first:** ask the user roughly when it happened, then read around that minute.
 - **Pushes:** every push that should notify writes one line to `chat.out.log`, with who and why not:
   `push call in dm:1:2 for <name> (<id>): sent to the phone app`, or `not sent, <reason>`. The lines before it show

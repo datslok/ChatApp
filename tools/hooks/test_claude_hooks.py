@@ -61,9 +61,14 @@ class Commands(unittest.TestCase):
     def test_secrets_never_committed(self):
         self.assertIsNotNone(problem("git commit -m x", staged=["server.py", ".env"]))
         self.assertIsNotNone(problem("git commit -m x", staged=["CLAUDE.local.md"]))
-        self.assertIsNotNone(problem("git add -f dev-secrets.env"))
+        self.assertIsNotNone(problem("git add -f dev/secrets.env"))
+        self.assertIsNotNone(problem("git commit -m x", staged=["dev/chattus.env"]))
+        self.assertIsNotNone(problem("git commit -m x", staged=["data/.env"]))
+        self.assertIsNotNone(problem("git commit -m x", staged=["data/chat.db"]))  # all of data/: everyone's messages
+        self.assertIsNotNone(problem("git add -f data/uploads/abc.png"))
         self.assertIsNotNone(problem("git commit -m x", staged=["keys/android-release.jks"]))
-        self.assertIsNone(problem("git commit -m x", staged=[".env.example", "dev.env", "server.py"]))
+        self.assertIsNone(problem("git commit -m x", staged=["data/.env.example", "dev/settings.env",
+                                                             "dev/secrets.env.example", "server.py"]))
 
     def test_npm_install_in_the_phone_app(self):
         self.assertIsNotNone(problem("npm install expo-camera", cwd="E:\\Code\\ChatApp\\mobile"))

@@ -8,7 +8,7 @@ people, a mention invites him in: he may then read and write there for an hour (
 calls), and only answers mentions. He can react instead of (or as well as) answering, and knows the
 chat's custom emoji by name. He sees pictures: the one in the message he answers and the newest one
 just before it (shrunk to 768 pixels first). He looks at each custom emoji once, and keeps a note of
-what it shows in `chattus-emoji.json` (git-ignored; delete it to make him look again). The server knows he's a bot from `users.is_bot`, which only
+what it shows in `data\chattus-emoji.json` (beside his `.env`; delete it to make him look again). The server knows he's a bot from `users.is_bot`, which only
 `tools\make_bot.py` sets, so nobody can get this by naming themselves Chattus.
 
 He writes maths as LaTeX ($...$), which the chat draws. He rolls dice ("roll a d20", or "roll: 2d6" without
@@ -18,7 +18,7 @@ options, and the numbers as reactions under it, so voting is a click and the cou
 ("search: ..." makes him; "wiki: ..." searches only Wikipedia), at most 100 times a day:
 with [Exa](https://exa.ai) through its MCP server, which works without an account but only allows a
 few searches now and then from one internet address. When it says no, he searches Wikipedia instead.
-For your own, bigger allowance, make a free account at exa.ai and put its key in `.env` as
+For your own, bigger allowance, make a free account at exa.ai and put its key in `data\.env` as
 `EXA_API_KEY`. Only the search words leave the server, never the chat's messages. (With Claude instead of the
 local model, see below, he searches with Claude's own web search tool instead of Exa, paid per search.)
 
@@ -33,12 +33,12 @@ cd C:\ChatApp
 .\scripts\server\install.ps1 -AI
 ```
 
-It runs all of step 4 again (same questions), and then step 9: it downloads llama.cpp into `llama\`
-and the model into `llama\models\` (6.3 GB; both checked against their published checksums), puts a
-key for it (`LLAMA_API_KEY`) in `.env`, makes the bot's account (`tools\make_bot.py`: the account
-**Chattus** with the app icon as its picture, and a random password in `.env` as `CHATTUS_PASSWORD`),
-and makes two scheduled tasks: **ChatApp AI** runs `llama.ps1` (the model) and **ChatApp bot** runs
-`chattus.ps1` (the bot, `chattus.py`), both at boot. The model is only reachable from the server
+It runs all of step 4 again (same questions), and then step 9: it downloads llama.cpp into `external\llama\`
+and the model into `external\llama\models\` (6.3 GB; both checked against their published checksums), puts a
+key for it (`LLAMA_API_KEY`) in `data\.env`, makes the bot's account (`tools\make_bot.py`: the account
+**Chattus** with the app icon as its picture, and a random password in `data\.env` as `CHATTUS_PASSWORD`),
+and makes two scheduled tasks: **ChatApp AI** runs `scripts\llama.ps1` (the model) and **ChatApp bot** runs
+`scripts\chattus.ps1` (the bot, `chattus.py`), both at boot. The model is only reachable from the server
 itself (`http://127.0.0.1:8080`), and only with that key. The bot connects to the chat on the server
 too (`http://127.0.0.1:8000`), and logs in again by itself whenever the chat restarts.
 
@@ -53,12 +53,12 @@ a few seconds and the laptop gets warmer.
 
 To talk to the model directly: llama-server has its own chat page. From your PC, open a tunnel to it
 with `ssh -L 8080:127.0.0.1:8080 chatserver`, leave that window open, and go to http://localhost:8080.
-It asks for the key: on the server, `Select-String LLAMA_API_KEY .env` shows it.
+It asks for the key: on the server, `Select-String LLAMA_API_KEY data\.env` shows it.
 
-**Or Claude instead of the local model** (no graphics card needed): with `CHATTUS_MODEL` in `.env`, his
+**Or Claude instead of the local model** (no graphics card needed): with `CHATTUS_MODEL` in `data\.env`, his
 answers come from Anthropic's API, through its `anthropic` package. Make an account at
 [platform.claude.com](https://platform.claude.com), add a little credit (and a monthly spending limit),
-create an API key, and add two lines to `.env`, then restart the bot (`Stop-ScheduledTask "ChatApp bot";
+create an API key, and add two lines to `data\.env`, then restart the bot (`Stop-ScheduledTask "ChatApp bot";
 Start-ScheduledTask "ChatApp bot"`):
 
 ```
@@ -76,9 +76,9 @@ it does:
 
 - In the Claude Console, Settings → API keys → Create key. Copy the long `sk-ant-...` text from the window that
   pops up: it's shown only once (the `apikey_...` in the list is its ID, not the key).
-- On your PC, run `scripts\set-server-secret.ps1` and paste it when asked. It puts it in the server's `.env` and
+- On your PC, run `scripts\set-server-secret.ps1` and paste it when asked. It puts it in the server's `data\.env` and
   restarts the bot, without the key passing through anything else.
-- Check `logs\bot.log` on the server for his next answer, then delete the old key in the Console.
+- Check `data\logs\bot.log` on the server for his next answer, then delete the old key in the Console.
 
 With Claude he also **reads links** someone asks about ("what does this page say?"): Claude's own web fetch
 tool reads the page (Anthropic's servers fetch it, not yours; at most about a long article's worth), and he answers
@@ -93,7 +93,7 @@ there. Keep that list complete, and say where each setting is.
 With Claude he also keeps **reminders** ("remind me tomorrow at 9 to call mum", "in 20 minutes", or
 "remind: ..."): the model copies the words into fields (a day, a time, or an amount and a unit) and Python
 works out the moment; he confirms the time he saved, and then mentions the person where they asked (a DM
-between friends: in their DM with him). They're kept in `chattus-reminders.json` (git-ignored), so restarts
+between friends: in their DM with him). They're kept in `data\chattus-reminders.json`, so restarts
 don't lose them; times are the server's clock, up to a year ahead, at most 20 waiting per person. (The local
 model got the times wrong too often, so it has no reminders.) With Claude, the ChatApp AI task (the local
 model) isn't needed; disable it to free the graphics card (`Disable-ScheduledTask "ChatApp AI";
@@ -103,11 +103,11 @@ Stop-ScheduledTask "ChatApp AI"`).
 through that same tunnel:
 
 ```powershell
-copy dev-chattus.env.example dev-chattus.env   # once (dev-chattus.env is git-ignored)
-python tools\make_bot.py --db dev.db --uploads dev-uploads --env dev-chattus.env   # once: Chattus in dev.db
-# then put the server's key in dev-chattus.env's LLAMA_API_KEY= line
-.\chattus.ps1 -Dev    # with start.ps1 running, and the tunnel open in another window
+copy dev\chattus.env.example dev\chattus.env   # once (chattus.env is git-ignored)
+python tools\make_bot.py --data dev --env dev\chattus.env   # once: Chattus in dev\chat.db
+# then put the server's key in dev\chattus.env's LLAMA_API_KEY= line
+.\scripts\chattus.ps1 -Dev    # with start.ps1 running, and the tunnel open in another window
 ```
 
-With Claude, fill in `CHATTUS_MODEL` and `ANTHROPIC_API_KEY` in `dev-chattus.env` instead; no tunnel needed.
-`dev-chattus.env.example` says what each line is.
+With Claude, fill in `CHATTUS_MODEL` and `ANTHROPIC_API_KEY` in `dev\chattus.env` instead; no tunnel needed.
+`dev\chattus.env.example` says what each line is. His own files (emoji notes, reminders) go in `dev\` then.

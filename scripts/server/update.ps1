@@ -2,7 +2,7 @@
 #
 #   .\scripts\server\update.ps1          the chat (calls in Lounge and DMs carry on: voice isn't touched)
 #   .\scripts\server\update.ps1 -Voice   the chat and LiveKit (everyone in a call is dropped for a moment)
-#   .\scripts\server\update.ps1 -AI      the chat, llama-server and the bot (after changes to llama.ps1)
+#   .\scripts\server\update.ps1 -AI      the chat, llama-server and the bot (after changes to scripts\llama.ps1)
 #
 # The bot (chattus.py) is restarted every time, also without -AI: its connection drops when the chat
 # restarts anyway (it would log in again by itself), and this way it runs the new code too.
@@ -25,6 +25,14 @@ Write-Host "Getting the newest code..."
 git pull
 if ($LASTEXITCODE -ne 0) { throw "git pull failed (see above)." }
 
+# A server from before data\ (2026-12): its tasks still point at the old script paths, so restarting them
+# here would stop the chat. The move is a step of its own, which needs your Windows password once.
+if ((Test-Path chat.db) -and -not (Test-Path data\chat.db)) {
+    Write-Host "This server still has the old layout (chat.db beside the code). Nothing restarted: the chat runs on." -ForegroundColor Yellow
+    Write-Host "Move it once, in an SSH or PowerShell window of your own:  .\scripts\server\move-to-data.ps1" -ForegroundColor Yellow
+    exit 1
+}
+
 Write-Host "Installing any new packages..."
 .venv\Scripts\python.exe -m pip install -r requirements.txt --quiet
 if ($LASTEXITCODE -ne 0) { throw "Installing the packages failed." }
@@ -44,7 +52,7 @@ function Restart-ChatTask($taskName, $processName, $commandPart) {
 
 Restart-ChatTask "ChatApp" "python.exe" "uvicorn server:app --host 127.0.0.1 --port 8000"
 if ($Voice) {
-    Restart-ChatTask "ChatApp voice" "livekit-server.exe" "--config livekit.yaml"
+    Restart-ChatTask "ChatApp voice" "livekit-server.exe" "livekit.yaml"
 }
 if ($AI) {
     Restart-ChatTask "ChatApp AI" "llama-server.exe" "--port 8080"
@@ -64,5 +72,5 @@ for ($second = 0; $second -lt 30 -and -not $running; $second++) {
 if ($running) {
     Write-Host "The chat is running." -ForegroundColor Green
 } else {
-    Write-Host "The chat isn't running after 30 seconds: look in logs\chat.log." -ForegroundColor Yellow
+    Write-Host "The chat isn't running after 30 seconds: look in data\logs\chat.log." -ForegroundColor Yellow
 }

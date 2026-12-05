@@ -9,7 +9,7 @@ The user is about to clear the conversation and start fresh. Make that safe, una
 
 1. **Git:** everything committed on `main` and pushed; `git status -sb` shows nothing ahead of GitHub. The user's
    own uncommitted ROADMAP.md edits may be committed too (CLAUDE.md).
-2. **Running copies:** nothing Claude started still runs (`.claude/rules/working.md`): no dev server, `voice.ps1
+2. **Running copies:** nothing Claude started still runs (`.claude/rules/working.md`): no dev server, `scripts\voice.ps1
    -Dev`, headless Edge, Expo or test run. Check the process list; stop Claude's own by id, never by name.
 3. **Live:** a finished feature friends would notice has gone live (`go-live` skill), or the reply says it hasn't.
 4. **Docs:** `ROADMAP.md` ticks what finished and lists what was planned; each changed area's notes file is

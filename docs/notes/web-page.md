@@ -120,15 +120,16 @@ Server: pages.py, "Seasons". Page: people.js, "The seasonal easter egg".
 
 - `SEASONS` lists each season: name, months, an emoji or an image, and a video. An image is worn like a hat
   (`.season-hat`); Christmas, in December, uses static/seasonal/santa-hat.svg, our own drawing.
-- `current_season()` gives this month's season, but only if `seasonal/<video>` exists. It goes in "welcome" as
-  `season`.
+- `current_season()` gives this month's season, but only if its video exists in config.py's `SEASONAL_DIR`
+  (the data folder's `seasonal/`: `data/seasonal/` on the server, `dev/seasonal/` in development). It goes in
+  "welcome" as `season`.
 - The page puts its emoji on our own picture in #user-panel (`.season-badge`). That opens #season-dialog with
   the video (`/seasonal/<name>`: logged-in only, and only names from SEASONS).
 - The panel's own picture is 32px (24 elsewhere).
 
 The videos are git-ignored. They're copied to the server with `scripts/seasonal-upload.ps1`, and are included in
 backup.ps1/export/import/backup-fetch (see [operations.md](operations.md)). Halloween's is "SpOwOky OwOky
-Pumpkin Song", Christmas's "padowo padowo" (the user's own copies in `external/`).
+Pumpkin Song", Christmas's "padowo padowo" (the user's own copies in `dev/videos/`).
 
 ## Icons
 

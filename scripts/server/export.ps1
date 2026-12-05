@@ -1,5 +1,5 @@
 # Packs everything the real chat needs that isn't in git into chatapp-data.zip, for moving the
-# server to another PC (see docs/guides/running.md, "Moving to another PC"):
+# server to another PC (see docs/guides/running.md, "Moving to another PC"), from the data folder (data\):
 #
 #   chat.db     the messages and accounts (a safe copy, even while the server runs)
 #   uploads/    pictures and files
@@ -30,13 +30,13 @@ $temp = Join-Path $env:TEMP ("chatapp-export-" + [guid]::NewGuid())
 New-Item -ItemType Directory $temp | Out-Null
 try {
     Write-Host "Copying chat.db (safely, with SQLite's backup)..."
-    & $python @pythonArgs tools\copy_db.py chat.db (Join-Path $temp "chat.db")  # (@ spreads the list into arguments)
+    & $python @pythonArgs tools\copy_db.py data\chat.db (Join-Path $temp "chat.db")  # (@ spreads the list into arguments)
     if ($LASTEXITCODE -ne 0) { throw "Copying chat.db failed." }
 
     foreach ($item in "uploads", "releases", "seasonal", ".env", "firebase-key.json") {
-        if (Test-Path $item) {
+        if (Test-Path "data\$item") {
             Write-Host "Copying $item..."
-            Copy-Item $item -Destination $temp -Recurse
+            Copy-Item "data\$item" -Destination $temp -Recurse
         } else {
             Write-Host "(No $item here, skipping it.)"
         }

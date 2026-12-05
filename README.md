@@ -59,11 +59,11 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned   # once: lets PowerShell ru
 ```
 
 Open http://localhost:8001, click **Create one**, and make an account (no invite link is needed
-here: `dev.env` has `REQUIRE_INVITE=0`). There's no mail server either, so the email with the link that
+here: `dev/settings.env` has `REQUIRE_INVITE=0`). There's no mail server either, so the email with the link that
 verifies your address is printed in the server window instead: open that link to get in. Open a
 second browser window (a private one, so it has its own login) to make a second account and chat
-between them. This uses its own database (`dev.db`) and upload folder (`dev-uploads/`), set in
-`dev.env`.
+between them. Everything it keeps (the database, uploads) goes in `dev\`, its own data folder
+(`DATA_DIR=dev` in `dev/settings.env`); a real server keeps its own in `data\`.
 
 GIF search, videos, voice and making admins in development: see [More for trying it on your PC](docs/guides/development.md#more-for-trying-it-on-your-pc).
 

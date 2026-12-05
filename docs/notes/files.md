@@ -8,7 +8,8 @@ files in one message and the picture viewer, see [messages.md](messages.md).
 
 ## Uploads
 
-- `uploads/` holds the uploaded files, saved under random names. It is git-ignored, like `chat.db`.
+- The data folder's `uploads/` (config.py's `UPLOAD_DIR`: `data/uploads/` on the server, `dev/uploads/` in
+  development) holds the uploaded files, saved under random names. It is git-ignored, like `chat.db` beside it.
 - `MAX_UPLOAD_SIZE` is 95 MB (2026-11-06; the user wanted 120). Each upload is one request, and Cloudflare's Free
   plan refuses requests over 100 MB, so going higher needs chunked uploads or a Business plan.
 - `delete_upload` removes a file together with its thumbnails.
@@ -177,8 +178,8 @@ What's kept and dropped, by format:
 web.py, "GIFs"; messages.js, "GIFs".
 
 - The GIF button by the text box opens #gif-picker.
-- `/gifs/search?q=` (trending without q) asks GIPHY's API via `fetch_url`, with `GIPHY_API_KEY` from .env. On the
-  dev PC it's in the git-ignored `dev-secrets.env`, which start.ps1 loads.
+- `/gifs/search?q=` (trending without q) asks GIPHY's API via `fetch_url`, with `GIPHY_API_KEY` from data\.env. On
+  the dev PC it's in the git-ignored `dev\secrets.env`, which start.ps1 loads.
 - Answers are kept an hour in `gif_cache`, because the free key allows ~100 requests an hour for the whole site.
 - 20 requests per person a minute (`gif_allowed`), rating pg-13, `bundle=messaging_non_clips`.
 - The grid shows `fixed_width_downsampled` previews straight from GIPHY's servers (`is_giphy_url`).

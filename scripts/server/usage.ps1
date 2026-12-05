@@ -6,7 +6,8 @@
 
 param([string]$Backups = "E:\ChatApp-backups")  # where scripts\server\backup.ps1 puts its copies
 
-Set-Location (Split-Path (Split-Path $PSScriptRoot))  # the project folder: two up from scripts\server\
+# The data folder (data\ in the project folder, two up from scripts\server\): everything measured is in it.
+Set-Location (Join-Path (Split-Path (Split-Path $PSScriptRoot)) "data")
 
 # The files in a folder (and its subfolders), or a list of files: their total size and how many.
 function Measure-Files($files) {
@@ -49,7 +50,7 @@ $uploads = Measure-Folder "uploads"
 $releases = Measure-Folder "releases"
 $logs = Measure-Folder "logs"
 # Copies left lying around (an old export zip, a copy made before a fix): other .db and .zip files here.
-$leftoverFiles = Get-ChildItem *.db, *.zip -File | Where-Object { $_.Name -notin "chat.db", "dev.db" }
+$leftoverFiles = Get-ChildItem *.db, *.zip -File | Where-Object { $_.Name -ne "chat.db" }
 $leftovers = Measure-Files $leftoverFiles
 
 Write-Output "ChatApp on the server ($((Get-Location).Path))"

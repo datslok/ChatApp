@@ -1,4 +1,4 @@
-"""Settings from the environment (serve.ps1 and start.ps1 load them from .env / dev.env) and the limits
+"""Settings from the environment (serve.ps1 and start.ps1 load them from data/.env / dev/settings.env) and the limits
 and constants several parts of the server share. Topic-only constants live with their topic."""
 
 import json
@@ -11,16 +11,19 @@ from urllib.parse import urlsplit
 from PIL import Image
 
 
-# Settings from the environment. serve.ps1 loads them from the .env file (which is never committed).
-# New accounts need an invite link from someone in the chat (accounts.py, "Invites"). Only "0" turns that off (dev.env:
+# Settings from the environment. serve.ps1 loads them from data/.env (which is never committed).
+# New accounts need an invite link from someone in the chat (accounts.py, "Invites"). Only "0" turns that off (dev/settings.env:
 # development has no strangers), so a server whose .env forgot it stays closed.
 REQUIRE_INVITE = os.environ.get("REQUIRE_INVITE", "1") != "0"
 SECURE_COOKIES = os.environ.get("SECURE_COOKIES") == "1"  # 1 = cookies only ever sent over HTTPS
-# Where messages and files are kept. Development (start.ps1, via dev.env) uses its own,
-# so test messages never end up in the real chat.
-DATABASE_FILE = os.environ.get("DATABASE_FILE", "chat.db")
-UPLOAD_DIR = Path(os.environ.get("UPLOAD_DIR", "uploads"))
-RELEASES_DIR = Path("releases")  # the desktop app's installers and latest.json (see /releases/)
+# Everything the server keeps that isn't code lives in one git-ignored folder: data/ for the real chat,
+# dev/ for development (start.ps1, via dev/settings.env), so test messages never end up in the real chat.
+# Backing up or moving the server is copying that folder (docs/notes/operations.md, "The folders").
+DATA_DIR = Path(os.environ.get("DATA_DIR", "data"))
+DATABASE_FILE = DATA_DIR / "chat.db"
+UPLOAD_DIR = DATA_DIR / "uploads"
+RELEASES_DIR = DATA_DIR / "releases"  # the desktop app's installers and latest.json (see /releases/)
+SEASONAL_DIR = DATA_DIR / "seasonal"  # the seasonal easter egg's videos (pages.py, "Seasons")
 # The site's own address, for links in emails. Never taken from the request: a request can
 # claim any host name, which would let someone make us email links to *their* site.
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:8000").rstrip("/")
@@ -46,8 +49,8 @@ VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
 # Push notifications for the native phone app go through Firebase Cloud Messaging: the Firebase
 # project's service account key (a JSON file from Firebase's console, never committed) lets us
 # send them. Without it: no pushes to the app (the web's still work).
-FIREBASE_KEY_FILE = Path(os.environ.get("FIREBASE_KEY_FILE", "firebase-key.json"))
-print(f"Using database {DATABASE_FILE} and upload folder {UPLOAD_DIR}/")
+FIREBASE_KEY_FILE = DATA_DIR / "firebase-key.json"
+print(f"Using the data folder {DATA_DIR}/")
 if not REQUIRE_INVITE:
     print("WARNING: REQUIRE_INVITE=0, so anyone who can reach this server can create an account.")
 if not SMTP_HOST:
@@ -80,7 +83,7 @@ VERIFY_HOURS = 24   # how long an email verification link works
 INVITE_DAYS = 7     # how long an invite link works (once)
 MAX_OPEN_INVITES = 10  # unused invite links per person
 
-UPLOAD_DIR.mkdir(exist_ok=True)  # create the folder if it isn't there yet
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)  # create the folder (and data/) if it isn't there yet
 # 95 MB, in bytes. Uploads are one request each, and Cloudflare refuses requests over 100 MB on its
 # Free plan before they reach us, so more than this needs uploads split into pieces.
 MAX_UPLOAD_SIZE = 95 * 1024 * 1024

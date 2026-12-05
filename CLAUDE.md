@@ -45,7 +45,7 @@ the point is for me to understand how it works, not just to have it done.
 |-----------|----------------------------------------------------------------|
 | Backend   | Python, FastAPI, WebSockets (`server.py` + `chatapp/`)         |
 | Frontend  | Plain HTML/CSS/JavaScript (`static/`, no framework)            |
-| Database  | SQLite (`chat.db`; `dev.db` in development)                    |
+| Database  | SQLite (`data/chat.db`; `dev/chat.db` in development)          |
 | Voice     | WebRTC via a self-hosted LiveKit server                        |
 | Phone app | React Native with Expo (`mobile/`), Android                    |
 | Windows   | Tauri (`desktop/`), a window around the site                   |
@@ -55,8 +55,8 @@ the point is for me to understand how it works, not just to have it done.
 
 | File | Covers |
 |------|--------|
-| [server.md](docs/notes/server.md) | server.py, the `chatapp/` modules and their layers, `LIMITS`, the tests, dev.env |
-| [operations.md](docs/notes/operations.md) | the scripts, setting up and moving the server, backups, deploying, .env |
+| [server.md](docs/notes/server.md) | server.py, the `chatapp/` modules and their layers, `LIMITS`, the tests, dev/settings.env |
+| [operations.md](docs/notes/operations.md) | the folders (data/, dev/, external/), the scripts, setting up and moving the server, backups, deploying, .env |
 | [accounts.md](docs/notes/accounts.md) | emails, admins and the owner, invites, verification, bans, feedback, Settings → Admin |
 | [people.md](docs/notes/people.md) | group DMs, statuses, mutual friends, blocking, activity |
 | [channels-and-roles.md](docs/notes/channels-and-roles.md) | channels and headings, private channels, limited and hidden roles |
@@ -84,7 +84,7 @@ References like `channels.py, "Roles"` name a module in `chatapp/` and its `# --
   the owner's only, never public. Hidden roles never reach non-admins.
 - **The landing page's screenshot** is only ever of a throwaway server with test accounts, never the real chat.
 - **No Windows app on phones:** phones are offered the Android app (Android first: my girlfriend's phone).
-- **Keys never pass through you:** I run `scripts\set-server-secret.ps1`. `.env` is never committed. The desktop
+- **Keys never pass through you:** I run `scripts\set-server-secret.ps1`. `data/` and `.env` are never committed. The desktop
   updates' signing key and the Android release key are never committed or regenerated.
 
 ## Hosting
@@ -96,6 +96,8 @@ redirects, LiveKit's ports, SSH from outside): `.claude/rules/hosting.md`, loade
 ## Running it
 
 `.\setup.ps1` once (or after changing `requirements.txt`), then `.\start.ps1` (development, auto-reload, on
-http://localhost:8001: open two tabs and chat between them), `.\voice.ps1 -Dev` for voice, `.\test.ps1` for the
-tests. Port 8000 is the real site's (`serve.ps1`, which the tunnel forwards to). Python comes from conda; in Claude's
+http://localhost:8001: open two tabs and chat between them), `.\scripts\voice.ps1 -Dev` for voice, `.\test.ps1` for
+the tests. Port 8000 is the real site's (`scripts\serve.ps1`, which the tunnel forwards to). What isn't code lives in
+three git-ignored folders: `data/` (the real chat's), `dev/` (development's), `external/` (downloaded programs;
+`docs/notes/operations.md`, "The folders"). Python comes from conda; in Claude's
 own shells, see CLAUDE.local.md. The milestones live in `ROADMAP.md`: tick them off as they're finished.

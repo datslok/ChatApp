@@ -82,7 +82,7 @@ def record_failure(key):
 def client_ip(request):
     """The visitor's IP address. Behind the Cloudflare Tunnel every request comes from
     cloudflared on this PC, so Cloudflare puts the real address in a header for us.
-    (We only trust that header because the server only listens on this PC; see serve.ps1.)"""
+    (We only trust that header because the server only listens on this PC; see scripts/serve.ps1.)"""
     return request.headers.get("cf-connecting-ip") or request.client.host
 
 
