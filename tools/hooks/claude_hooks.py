@@ -8,6 +8,7 @@ on stdout.
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -102,6 +103,8 @@ AI_ATTRIBUTION = re.compile(r"Co-Authored-By:[^\n]*(Claude|Anthropic)|Generated 
 SECRET_NAMES = {".env", "dev-secrets.env", "dev-chattus.env", "firebase-key.json", "google-services.json",
                 "CLAUDE.local.md", "settings.local.json"}
 SECRET_SUFFIXES = (".jks", ".keystore", ".p12", ".pem", ".key")
+# Never committed, but no secret: Claude keeps this PC's facts in them (.claude/rules/docs.md).
+NEVER_COMMITTED_BUT_EDITED = {"CLAUDE.local.md", ".claude/settings.local.json"}
 
 # Each check below looks at the programs a line runs (commands_run), never at quoted text: a commit message that
 # mentions pkill or keytool runs neither.
@@ -209,10 +212,30 @@ def skips_git_hooks(command_line):
                for name, words in git_subcommands(command_line) if name in ("commit", "push", "merge"))
 
 
+PYTHONS = {"python", "python3", "py", "pythonw"}
+
+
+def heredoc_problem(command_line):
+    """A heredoc whose body the Bash tool may change on its way (docs/MISTAKES.md): a backslash (\\n can arrive as a
+    real line break, \\0 as a null byte), or, fed to Python, text outside ASCII (…, ·, emoji arrive mangled)."""
+    for match in HEREDOC.finditer(command_line):
+        body = match.group(0).split("\n", 1)[1]
+        # The heredoc's whole first line: `python - <<EOF` and `cat <<EOF | python -` both feed Python.
+        opening = command_line[command_line.rfind("\n", 0, match.start()) + 1:command_line.find("\n", match.start())]
+        if "\\" in body:
+            return ("This heredoc's body holds a backslash, which the Bash tool may turn into something else (\\n into "
+                    "a line break): write the script to a file with Write and run it, or change the file with Edit.")
+        if not body.isascii() and any(command.program in PYTHONS for command in commands_run(opening)):
+            return ("This heredoc feeds Python text outside ASCII, which arrives mangled (tooling rule): "
+                    "write the script to a .py file with Write and run it with -X utf8, or use Edit.")
+    return None
+
+
 def command_problem(command_line, cwd, staged):
     """Why a command line must not run, or None. staged: a function, so git runs only when needed."""
     commands = commands_run(command_line)
     checks = [
+        lambda: heredoc_problem(command_line),
         lambda: attribution_problem(command_line),
         lambda: "Git's hooks (the personal check) aren't skipped unless the user asks."
                 if skips_git_hooks(command_line) else None,
@@ -268,7 +291,7 @@ def edit_problem(path, text):
         return None
     if path.startswith("mobile/android/"):
         return "mobile/android/ is made by prebuild: change app.json or mobile/plugins instead (phone-app rule)."
-    if is_secret(path):
+    if is_secret(path) and path not in NEVER_COMMITTED_BUT_EDITED:
         return f"{path} holds a secret or a key: the user sets those themselves (CLAUDE.md)."
     if (path.startswith("static/") and path.endswith((".js", ".html")) and path not in INNER_HTML_ALLOWED
             and not path.startswith(docs_check.NOT_OURS) and HTML_FROM_TEXT.search(text)):
@@ -386,6 +409,63 @@ def commit_reminders(changed, covering, old_docs, new_docs, tests_ran_after):
     return reminders
 
 
+# ---------- Programs left running ----------
+
+# Programs that keep running until stopped: (executable, a pattern its command line must match, or None for any).
+# Edge counts only when Claude started it (headless, check-page skill); so does everything here.
+KEEPS_RUNNING = [("python.exe", re.compile(r"uvicorn|server:app|chattus\.py|pytest")), ("uvicorn.exe", None),
+                 ("livekit-server.exe", None), ("llama-server.exe", None), ("msedge.exe", None),
+                 ("node.exe", re.compile(r"expo|metro", re.IGNORECASE)), ("ffmpeg.exe", None)]
+CLAUDE_PROGRAM = "claude.exe"
+# How far up a parent chain is followed: a reused process id can make a loop, which this ends.
+MOST_PARENTS = 50
+
+
+def keeps_running(process):
+    name = (process.get("Name") or "").lower()
+    command = process.get("CommandLine") or ""
+    return any(name == program and (pattern is None or pattern.search(command)) for program, pattern in KEEPS_RUNNING)
+
+
+def ancestors(pid, by_pid):
+    """The process ids above pid, its parent first."""
+    chain = []
+    while pid in by_pid and len(chain) < MOST_PARENTS:
+        pid = by_pid[pid].get("ParentProcessId")
+        if pid not in by_pid:
+            break
+        chain.append(pid)
+    return chain
+
+
+def left_running(processes, own_pid):
+    """The programs this Claude session started that still run, from Win32_Process rows (ProcessId, ParentProcessId,
+    Name, CommandLine): those below the claude.exe above own_pid, never the hook itself nor another session's. A
+    program whose parent is listed too (Edge's helpers, uvicorn's reloader) isn't named again."""
+    by_pid = {process["ProcessId"]: process for process in processes}
+    own_chain = [own_pid] + ancestors(own_pid, by_pid)
+    session = next((pid for pid in own_chain if (by_pid[pid].get("Name") or "").lower() == CLAUDE_PROGRAM), None)
+    if session is None:
+        return []
+    found = [process for process in processes if process["ProcessId"] not in own_chain and keeps_running(process)
+             and session in ancestors(process["ProcessId"], by_pid)]
+    found_pids = {process["ProcessId"] for process in found}
+    return [process for process in found if process.get("ParentProcessId") not in found_pids]
+
+
+def process_table():
+    """Every process's id, parent, name and command line, from Windows (about 0.3 s)."""
+    query = ("Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine | "
+             "ConvertTo-Json -Compress")
+    result = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", query], capture_output=True,
+                            encoding="utf-8", errors="replace")
+    try:
+        rows = json.loads(result.stdout or "[]")
+    except json.JSONDecodeError:
+        return []
+    return rows if isinstance(rows, list) else [rows]
+
+
 # ---------- git ----------
 
 def git(*arguments):
@@ -495,7 +575,7 @@ def check_line_endings(event):
     for path, style, _ in flips:
         restore_endings(path, style)
     if flips:
-        block("Line endings put back as git has them (CLAUDE.local.md, \"Line endings\"): "
+        block("Line endings put back as git has them (tooling rule): "
               + "; ".join(f"{path} was {work}, is {style} again" for path, style, work in flips)
               + ". Prefer the Edit tool, or Python with newline=\"\".")
 
@@ -511,7 +591,20 @@ def check_push(event):
               f"fails, tell the user.")
 
 
-CHECKS = {"commands": check_commands, "edits": check_edits, "line-endings": check_line_endings, "push": check_push}
+def check_running(event):
+    """Stop: programs Claude started and left running (working rule: close what you start). Once only, like push: a
+    dev server left on for the user to try is fine, said in the reply."""
+    if event.get("stop_hook_active"):
+        return
+    running = left_running(process_table(), os.getpid())
+    if running:
+        named_runs = [f"{p['ProcessId']} {p['Name']} ({(p.get('CommandLine') or '')[:80]})" for p in running]
+        block(f"Still running, started by you: {named(named_runs)}. Stop each by id (Stop-Process -Id), or, if the "
+              f"user needs one running (a dev server to try), say so in your reply (.claude/rules/working.md).")
+
+
+CHECKS = {"commands": check_commands, "edits": check_edits, "line-endings": check_line_endings, "push": check_push,
+          "running": check_running}
 
 
 def read_event(stream):

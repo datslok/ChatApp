@@ -85,6 +85,8 @@ class TheHooks(unittest.TestCase):
             (Path(folder) / "tools").mkdir()
             (Path(folder) / "tools" / "personal_check.py").write_text(
                 (tools / "personal_check.py").read_text(encoding="utf-8"), encoding="utf-8")
+            # pre-commit runs the docs check next; this repo has no docs, so a stand-in that passes.
+            (Path(folder) / "tools" / "docs_check.py").write_text("", encoding="utf-8")
             (Path(folder) / "notes.md").write_text(f"ask {SOMEONE}\n", encoding="utf-8")
             self.git(folder, "add", "-A")
             refused = self.git(folder, "commit", "-q", "-m", "notes")

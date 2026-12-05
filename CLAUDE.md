@@ -12,6 +12,9 @@ the point is for me to understand how it works, not just to have it done.
   steps: do the whole item, tick it in ROADMAP.md, then ask before starting the next one.
 - **Two failed tries, then stop and ask me:** say what failed and why it might, and suggest research or another
   approach. Never a third blind attempt.
+- **Every mistake you make goes in `docs/MISTAKES.md`;** at a count of 3, propose a rule, skill or hook against it.
+  What my other projects taught (closing what you start, commit messages, shells): `.claude/rules/working.md` and
+  `tooling.md`. "New session" or going to bed: `new-session` skill.
 - **Always push after committing** (`git push`). My own uncommitted ROADMAP.md edits may always be committed too.
 - **Keep it simple:** the standard library and a few well-known packages over frameworks. Readable beats clever.
   No features I didn't ask for. **Explain any new dependency** before adding it.

@@ -20,6 +20,7 @@ Pick the narrowest home. One home per fact; elsewhere, link to it.
 | A rule for one part of the app | `.claude/rules/<part>.md` with `paths:` | Only when matching files are touched |
 | A procedure | `.claude/skills/<name>/SKILL.md` | Only when the skill is used |
 | A check a tool can make | a hook, the docs check or a test, not a rule | Never needs reading: it fails loudly |
+| A mistake in Claude's work, and how often | `docs/MISTAKES.md`, its count raised when it happens again | When looked up |
 | This PC's own facts (paths, keys' places, test passwords, shell quirks) | `CLAUDE.local.md`, git-ignored | Every session, never committed |
 
 - **The repo is public:** the guides are for anyone hosting their own copy (example.com addresses, "your PC" and

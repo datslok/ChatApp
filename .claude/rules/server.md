@@ -15,8 +15,8 @@ How it's built: `docs/notes/server.md`.
   functions in their own module.
 - **Limits the pages need are written only in the server's `LIMITS`** (sent in "welcome"). Never copy such a number
   into a page or the phone app: add it to `LIMITS`. Page-design numbers stay in the pages.
-- **Tests:** run `test.ps1` after every server change; add tests with features and fixes. A new test is seen to fail
-  first: break the code it guards, watch it fail, undo the break.
+- **Tests first** (the user's choice, 2026-12-05): a feature's or fix's tests are written before its code, and each is
+  seen to fail with a bug planted in the code it guards (`add-test` skill). Run `test.ps1` after every server change.
 - **The tests are black-box only:** they talk to a throwaway server over HTTP and WebSockets, and never import
   `server.py` or `chatapp/` (a hook blocks that).
 - **Security basics:** hash passwords with argon2, check every input at the route, and never trust what a page says

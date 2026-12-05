@@ -29,11 +29,11 @@ maths, and the parts of the page around the messages (member list, chat info, us
 | 14 | `chat-info.js` | the chat info panel (below) |
 | 15 | `messages.js` | uploads, messages, reactions, replies, editing ([messages.md](messages.md)); ends with `start()` |
 
-**Code that runs at load time may only use what earlier files declare.**
+**Load order (web-page rule):** a file's load-time code uses only what the files above it declare.
 
 `appearance.js` is the exception: it alone is loaded in `<head>`, before anything is drawn (see below).
 
-Every colour in chat.css is a variable in its `:root`, named by role.
+Colours are `:root` variables in chat.css, named by role (web-page rule).
 
 ## Appearance
 
@@ -107,9 +107,8 @@ They're shown in two `<details>` sections: Changes (open) and features (closed).
 More lines in `changes` than localStorage "changelogSeenCount" puts a red dot on ⚙️ and the tab. The count is
 saved when What's new opens; edited lines don't count.
 
-**The rule: in the same commit as every feature friends would notice, add a line in `changes` (on the same day:
-add to that day's entry) and update `features`.** Keep it short, for friends, with no technical details, and say
-where things are, like "Settings → Notifications". Chattus reads `features` as the chat's manual (see
+**How lines are written, and when:** `.claude/rules/whats-new.md` (a `changes` line and an updated `features` in
+each noticeable feature's commit, short and for friends). Chattus reads `features` as the chat's manual (see
 [chattus.md](chattus.md)).
 
 changelog.json is part of `PAGE_VERSION`, so a changelog-only deploy reloads open pages.
@@ -142,7 +141,7 @@ Since 2026-10-14 the page's buttons use line icons, not emoji.
 - `.icon` in chat.css: 1.2em, stroke currentColor 1.8.
 - Toggles swap icons: mic/mic-off, headphones/headphone-off, bell/bell-off, maximize/minimize.
 - The smiley (`makeSmileyIcon`) is our own.
-- Emoji stay in OS notifications, server notes, What's new and anything people write.
+- Where emoji stay instead of icons: the web-page rule.
 
 ### Icon colours
 

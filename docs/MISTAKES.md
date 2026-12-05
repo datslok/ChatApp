@@ -1,0 +1,21 @@
+# Mistakes
+
+Everything that goes wrong in Claude's work on ChatApp: a shell that crashes, a command eaten or blocked, a bug
+made, a tool misread. **The user's rule (from Caracal, 2026-12-03; here 2026-12-05):** each goes here when it
+happens; one already here gets its count raised and its date updated. At 3, Claude proposes a rule, a skill or a
+hook that prevents it, and the line says which one was made.
+
+Counts before 2026-12-05 weren't kept: those mistakes start at 1, noted "earlier". Caracal and ClowderOS keep the
+same log of the same tools' mistakes; a hook one of them earned may be ported before the count here reaches 3.
+
+| Mistake | Count | Last | What prevents it |
+|---|---|---|---|
+| `sed -i`, or Python's `open(p, "w")`, flipped a whole file's line endings, so a small edit became a whole-file diff | 4 | 2026-10-15 | Hook (`line-endings`): git's endings put back after every edit and command |
+| The Bash tool changes a heredoc's body: non-ASCII (…, ·, emoji) fed to Python arrived mangled; in Caracal and ClowderOS a backslash-n became a real line break 34 and 9 times. Here: a Python edit of `tools/githooks/pre-commit` holding `\n`, blocked by the new hook, nothing lost | 2 | 2026-12-05 | Hook (`commands`): a heredoc whose body holds a backslash, or feeds Python non-ASCII, is blocked; use Write or Edit |
+| An Edit sent to a file not yet read this session (the user's global CLAUDE.md); the tool refused it, nothing lost | 1 | 2026-12-05 | Read a file before its first Edit |
+| conda isn't on PATH in Claude's shells, so `test.ps1` failed | 1 (earlier) | earlier | Run the env's Python directly (CLAUDE.local.md) |
+| `ANDROID_HOME` wasn't found from the Bash tool, which lacks the user's own variables | 1 (earlier) | earlier | PowerShell's `GetEnvironmentVariable(..., 'User')` (tooling rule) |
+| Windows PowerShell 5.1 dropped the double quotes in `node -e "..."` | 1 (earlier) | earlier | Write the script to a file first (tooling rule) |
+| `$ErrorActionPreference = "Stop"` made npx's or adb's stderr fatal | 1 (earlier) | earlier | Check `$LASTEXITCODE` instead (tooling rule) |
+| A commit message through PowerShell: a here-string with quotes inside was mangled, and `Set-Content -Encoding utf8` put a byte-order mark first | 1 (earlier) | earlier | Bash's `git commit -m`, or a message file written by Python and `git commit -F` (tooling rule) |
+| The laptop's cloudflared path, with the username in it, was in the committed CLAUDE.md | 1 (earlier) | earlier | The personal check in git's hooks (`docs/notes/claude-code.md`) |

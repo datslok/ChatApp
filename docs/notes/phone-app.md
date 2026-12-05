@@ -44,8 +44,8 @@ Setup was done on 2026-10-12.
 
 ## The design rule
 
-**Design rule (the user's): the app copies the web chat's design, in particular its phone layout (chat.css
-`@media (max-width: 700px)`), and only differs where a phone needs it.** Where it differs, the notes below
+**Design rule (the user's, `.claude/rules/phone-app.md`): the app looks like the web chat, above all its phone
+layout (chat.css `@media (max-width: 700px)`), and only differs where a phone needs it.** Where it differs, the notes below
 say "phone reason".
 
 ## Code layout

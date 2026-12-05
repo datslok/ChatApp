@@ -1,3 +1,5 @@
 #!/bin/sh
-# Keeps personal details out of every line a commit adds (docs/notes/claude-code.md, "The personal check").
-exec python -I tools/personal_check.py staged
+# Keeps personal details out of every line a commit adds (docs/notes/claude-code.md, "The personal check"),
+# then the docs true and small ("The docs check").
+python -I tools/personal_check.py staged || exit 1
+exec python -I tools/docs_check.py

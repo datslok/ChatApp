@@ -103,7 +103,7 @@ split into modules) changed nothing.
 Connections start with state messages ("unread", "mutes", "pinned_chats"...), so call `drain()` before
 expecting an answer.
 
-**Run it after every server change; add tests with features and fixes.**
+**Tests come first and are seen to fail** (since 2026-12-05; how: the `add-test` skill).
 
 ## dev.env
 

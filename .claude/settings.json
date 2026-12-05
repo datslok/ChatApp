@@ -41,6 +41,11 @@
             "type": "command",
             "command": "python -I \"$CLAUDE_PROJECT_DIR/tools/hooks/claude_hooks.py\" push",
             "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "python -I \"$CLAUDE_PROJECT_DIR/tools/hooks/claude_hooks.py\" running",
+            "timeout": 30
           }
         ]
       }

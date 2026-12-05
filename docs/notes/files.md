@@ -15,8 +15,8 @@ files in one message and the picture viewer, see [messages.md](messages.md).
 
 ## Thumbnails
 
-Since 2026-10-22. **The user's rule: a picture loads at the size it's shown; only the viewer loads the
-original.**
+Since 2026-10-22. **The user's rule (`.claude/rules/web-page.md`): pictures load at their shown size; the
+original loads only in the viewer.**
 
 ### The server
 

@@ -256,6 +256,29 @@ def check_claude_files(root, files):
     return problems
 
 
+# Twelve identical words in a row are almost never a coincidence; shorter runs catch stock phrases.
+REPEATED_RUN_WORDS = 12
+
+
+def check_repeats(root, files):
+    """One home per fact (.claude/rules/docs.md): the same twelve words in a row in two docs. Found by shingling, as
+    search engines spot copied pages: each run of twelve words is a dictionary key, so the cost grows with the words
+    read, not with pairs of docs. Reported once per pair, with the first run they share."""
+    first_doc_of_run = {}
+    reported = set()
+    problems = []
+    for path in markdown_files(files):
+        words = re.findall(r"[a-z0-9]+", prose(read(root, path)).lower())
+        for first in range(len(words) - REPEATED_RUN_WORDS + 1):
+            run = tuple(words[first:first + REPEATED_RUN_WORDS])
+            seen = first_doc_of_run.setdefault(run, path)
+            if seen != path and (seen, path) not in reported:
+                reported.add((seen, path))
+                problems.append(f'{seen} and {path} repeat "{" ".join(run)}": keep it in one, link to it from the '
+                                f'other')
+    return problems
+
+
 def check_changelog(root, files):
     try:
         data = json.loads(read(root, "static/changelog.json"))
@@ -267,7 +290,7 @@ def check_changelog(root, files):
 
 
 CHECKS = [check_budgets, check_links, check_file_names, check_section_references, check_covers, check_notes_index,
-          check_scripts_listed, check_public_docs, check_claude_files, check_changelog]
+          check_scripts_listed, check_public_docs, check_claude_files, check_repeats, check_changelog]
 
 
 def problems(root=ROOT):

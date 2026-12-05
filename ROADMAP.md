@@ -144,6 +144,7 @@
     - [x] A docs check (`tools/docs_check.py`, run by test.ps1): sizes, links, named files and sections exist
     - [x] A personal check (git hooks): no home folders or email addresses in a commit
     - [x] docs/notes/phone-app.md split by topic (it's twice the size limit)
+    - [x] What Caracal and ClowderOS added since (2026-12-05): a mistake log (docs/MISTAKES.md), hooks for heredocs and programs left running, the docs check in pre-commit with "one home per fact", working and tooling rules, new-session and add-test skills
 
 ## Phone app parity
 

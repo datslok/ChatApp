@@ -11,10 +11,12 @@ my other projects (milestone 25, 2026-11-27). Nothing here runs in the chat itse
 | File | Loads | Holds |
 |---|---|---|
 | `CLAUDE.md` | every session | how we work, the rules for almost every task, the notes index, our hosting's summary |
-| `CLAUDE.local.md` (git-ignored) | every session, this PC only | this PC's facts: shells, where the keys are, test passwords |
+| `CLAUDE.local.md` (git-ignored) | every session, this PC only | this PC's facts: the conda env's Python, where the keys are, test passwords, the other projects' folders |
 | `.claude/rules/<part>.md` | when a file matching its `paths:` is touched | the rules for one part: server, web-page, phone-app, desktop-app, whats-new, chattus, hosting, docs |
-| `.claude/skills/<name>/SKILL.md` | when the skill is used | a procedure: go-live, server-logs, drive-phone, drive-desktop, check-page, docs-review, compact-docs |
+| `.claude/rules/working.md`, `tooling.md` | when any file is touched (`paths: "**"`) | what the user's other projects taught: how work is done, and this PC's shells |
+| `.claude/skills/<name>/SKILL.md` | when the skill is used | a procedure: go-live, server-logs, drive-phone, drive-desktop, check-page, docs-review, compact-docs, new-session, add-test |
 | `.claude/settings.json` | always | which hooks run when |
+| `docs/MISTAKES.md` | when looked up | every mistake in Claude's work, with a count |
 
 Claude's memory (outside the repo) keeps only dated reminders and private facts; project rules moved out of it into
 these files on 2026-11-27, so they're in the repo, reviewable, and loaded only when relevant. Where each kind of
@@ -33,6 +35,7 @@ plain Python on PATH runs it.
 | `edits` | before an Edit or Write | blocks text that breaks a rule |
 | `line-endings` | after an edit or a command | puts back git's line endings in a file that flipped |
 | `push` | when Claude ends its turn | keeps it going while commits aren't pushed |
+| `running` | when Claude ends its turn | keeps it going while a program it started still runs |
 
 **How a check answers:** exit code 2 with the reason on stderr blocks the call (after it, for `line-endings`, it
 tells Claude). A permission question (`permissionDecision` `ask`) lets the user decide. A reminder
@@ -58,6 +61,9 @@ line breaks. Each command's program is its first word after PowerShell's `&` and
 - **Touching the real phone app over adb** (`pm clear`, `force-stop`, `uninstall` of `no.datslok.chat`); the dev
   app, `no.datslok.chat.dev`, passes.
 - **A new signing key** (`keytool -genkey…`, `tauri signer generate`): installed apps would refuse its updates.
+- **A heredoc the Bash tool may change** (since 2026-12-05, from Caracal and ClowderOS): one whose body holds a
+  backslash (`\n` can arrive as a real line break), or whose first line feeds Python (`python - <<EOF`, `cat <<EOF
+  | python -`) a body with non-ASCII, which arrives mangled. Its own first test was Claude, the day it was made.
 
 It **asks** when adb starts the app (`am start`, `monkey`): every phone test round needs the user's yes
 (`drive-phone` skill), and the permission question is that yes.
@@ -81,7 +87,8 @@ new files included, since `git add -A && git commit` stages in the same command.
 ### What `edits` blocks
 
 - **Anything in `mobile/android/`:** prebuild makes it.
-- **Writing a secret file** (`.env`, keys).
+- **Writing a secret file** (`.env`, keys). `CLAUDE.local.md` and `.claude/settings.local.json` are never committed
+  but are no secret, so Claude may edit them.
 - **`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`** in our `static/` code, except emptying
   (`= ""`) and `icons.js`, which puts our own fixed SVG shapes in that way. Comments and comparisons pass.
 - **A test importing `server` or `chatapp`:** the tests are black-box.
@@ -106,14 +113,30 @@ When Claude ends a turn with commits not pushed (`git rev-list @{u}..HEAD`), the
 after committing". Only once per turn (`stop_hook_active`): if pushing fails, offline say, Claude tells the user
 instead of looping.
 
+### Programs left running
+
+Since 2026-12-05 (Caracal's idea; there, Claude tags its runs). A program Claude started is one below its own
+`claude.exe` in Windows' process tree: Windows notes each process's parent, so the hook lists every process
+(`Get-CimInstance Win32_Process`: id, parent, name, command line, about 0.3 s), walks up from its own process to the
+nearest `claude.exe`, and names the programs below that one that keep running: uvicorn or pytest in Python,
+`livekit-server`, `llama-server`, Edge, Expo's node, ffmpeg. So the user's own copies (started from their
+PowerShell or the desktop) and another Claude session's never count, and no tag is needed. A program whose parent is
+named too (Edge's helpers, uvicorn's reloader) isn't repeated. Following parents stops after 50, as a reused process
+id can make a loop.
+
+A program started with a detached `Start-Process` loses its parent when the shell ends, so the hook can't see it:
+the working rule says to use the tool's background option instead. Like `push`, it fires once per turn: a dev server
+left on for the user to try is fine, said in the reply.
+
 ### Cost
 
 One Python start per command or edit (a few tens of milliseconds); before a commit a few git calls and a read of
-every doc; at the end of a turn one git call.
+every doc; at the end of a turn one git call and one process listing.
 
 ## The docs check
 
-`tools/docs_check.py`, run by `test.ps1` after a whole run: it prints each problem and fails if there are any.
+`tools/docs_check.py`, run by `test.ps1` after a whole run and by git's `pre-commit` (since 2026-12-05, as in
+Caracal; about 0.2 s): it prints each problem and fails if there are any.
 
 - **Budgets:** CLAUDE.md 8 KB, each rule and skill 4 KB, README 8 KB, each guide or notes file 20 KB.
 - **Links** between docs lead to a file that exists, and to a heading it has (GitHub's anchors).
@@ -126,6 +149,9 @@ every doc; at the end of a turn one git call.
 - **The guides** never name our own domain (they say example.com).
 - **Rules** have `paths:` (or they'd load in every session); **skills** a `name:` matching their folder and a
   `description:`.
+- **One home per fact:** no twelve words in a row appear in two docs (fenced code aside). Found by shingling, as
+  search engines spot copied pages: each run of twelve words is a dictionary key, so the cost grows with the words
+  read. Ported from Caracal on 2026-12-05; it found six rules restated in notes files, now linked instead.
 - **`static/changelog.json`** is valid JSON with its two lists.
 
 ## The personal check
@@ -134,7 +160,8 @@ The repo is public, so git hooks refuse a commit holding personal details. They 
 and Claude's alike, as git runs them: `git config core.hooksPath tools/githooks` once per clone (git doesn't take
 hooks from a clone by itself).
 
-- `pre-commit` runs `python -I tools/personal_check.py staged`: every line the staged diff adds.
+- `pre-commit` runs `python -I tools/personal_check.py staged`: every line the staged diff adds. Then the docs
+  check.
 - `commit-msg` runs `python -I tools/personal_check.py message <file>`: the message, without git's `#` lines.
 
 **What counts as personal:**
@@ -155,4 +182,12 @@ to CLAUDE.local.md.
 `tools/hooks/test_claude_hooks.py` and `tools/test_personal_check.py` (`unittest`), run by `test.ps1`: each check
 fed made-up commands, edits and diffs, and both scripts run end to end as Claude Code and git run them. The
 personal check's test builds every sample address from pieces, so it passes its own check. Both were seen to fail
-with bugs planted in the code they guard.
+with bugs planted in the code they guard. The `running` check's tests use made-up process tables; one more lists the
+real processes and finds its own.
+
+## The mistake log
+
+`docs/MISTAKES.md` (since 2026-12-05, the user's rule from Caracal): every mistake in Claude's work, with a count
+and the date it last happened. At 3, Claude proposes a rule, a skill or a hook against it, and the line names it.
+In Caracal and ClowderOS this is where their hooks came from: a heredoc check after 3 broken escapes went on to block
+the same slip 31 more times. The rule itself: `.claude/rules/working.md`.

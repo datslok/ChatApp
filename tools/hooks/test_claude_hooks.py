@@ -101,6 +101,49 @@ class Commands(unittest.TestCase):
         self.assertIsNone(problem("npx tauri signer sign file"))
 
 
+    def test_heredocs_the_bash_tool_may_change(self):
+        self.assertIn("backslash", problem("cat > a.txt <<'EOF'\nline\\nmore\nEOF\n"))
+        self.assertIn("ASCII", problem(f"python - <<'EOF'\nprint('{chr(0x2026)}')\nEOF\n"))
+        self.assertIn("ASCII", problem(f"cat <<'EOF' | python -\nprint('{chr(0xB7)}')\nEOF\n"))
+        self.assertIsNone(problem(f"cat > notes.txt <<'EOF'\nWhat's new {chr(0x2026)}\nEOF\n"))  # not Python
+        self.assertIsNone(problem("python - <<'EOF'\nprint('plain')\nEOF\n"))
+        self.assertIsNone(problem('git commit -m "a\\b"'))  # a backslash outside a heredoc
+
+
+class Running(unittest.TestCase):
+    """Made-up process tables: Code.exe > claude.exe (10) > cmd (11) > the hook (12) and Claude's programs."""
+
+    @staticmethod
+    def row(pid, parent, name, command=""):
+        return {"ProcessId": pid, "ParentProcessId": parent, "Name": name, "CommandLine": command}
+
+    def table(self, *extra):
+        return [self.row(1, 0, "Code.exe"), self.row(10, 1, "claude.exe"), self.row(11, 10, "cmd.exe"),
+                self.row(12, 11, "python.exe", "python -I claude_hooks.py running"), *extra]
+
+    def names(self, *extra):
+        return [process["ProcessId"] for process in hooks.left_running(self.table(*extra), 12)]
+
+    def test_claudes_programs(self):
+        server = self.row(21, 20, "python.exe", "python -m uvicorn server:app --port 8001")
+        reloader_child = self.row(22, 21, "python.exe", "python -c from multiprocessing uvicorn")
+        self.assertEqual(self.names(self.row(20, 10, "powershell.exe"), server, reloader_child), [21])
+        self.assertEqual(self.names(self.row(30, 11, "msedge.exe", "msedge --headless=new"),
+                                    self.row(31, 30, "msedge.exe", "--type=renderer")), [30])
+
+    def test_what_is_not_claudes(self):
+        users_edge = self.row(40, 1, "msedge.exe")  # the user's own, not below claude.exe
+        other_session = [self.row(50, 1, "claude.exe"), self.row(51, 50, "livekit-server.exe", "--dev")]
+        self.assertEqual(self.names(users_edge, *other_session), [])
+        self.assertEqual(self.names(self.row(60, 10, "python.exe", "python mcp_server.py")), [])  # not a long run
+
+    def test_outside_claude(self):
+        self.assertEqual(hooks.left_running([self.row(12, 11, "python.exe")], 12), [])
+
+    def test_a_loop_of_parents(self):  # reused ids can point back down
+        self.assertEqual(self.names(self.row(70, 71, "msedge.exe"), self.row(71, 70, "cmd.exe")), [])
+
+
 class Edits(unittest.TestCase):
     def test_generated_android_folder(self):
         self.assertIsNotNone(hooks.edit_problem("mobile/android/app/build.gradle", "x"))
@@ -108,6 +151,7 @@ class Edits(unittest.TestCase):
     def test_secret_files(self):
         self.assertIsNotNone(hooks.edit_problem(".env", "KEY=x"))
         self.assertIsNone(hooks.edit_problem(".env.example", "KEY="))
+        self.assertIsNone(hooks.edit_problem("CLAUDE.local.md", "# This PC"))  # never committed, but edited
 
     def test_inner_html(self):
         page = "static/js/messages.js"
@@ -209,6 +253,12 @@ class EndToEnd(unittest.TestCase):
 
     def test_stop_once_only(self):
         self.assertEqual(run("push", {"stop_hook_active": True})[0], 0)
+        self.assertEqual(run("running", {"stop_hook_active": True})[0], 0)
+
+    def test_the_process_table(self):
+        own = [row for row in hooks.process_table() if row["ProcessId"] == hooks.os.getpid()]
+        self.assertEqual(len(own), 1)
+        self.assertEqual(own[0]["Name"].lower(), "python.exe")
 
 
 if __name__ == "__main__":
