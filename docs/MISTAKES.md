@@ -18,6 +18,7 @@ same log of the same tools' mistakes; a hook one of them earned may be ported be
 | A `grep -E` pattern ending in a backslash (`data\\`) refused to run ("Trailing backslash"), twice in one session | 2 | 2026-12-05 | `grep -F -e` for Windows paths |
 | A line-endings check (`grep -q $'\r'` in the Bash tool) said CLAUDE.md and ROADMAP.md were LF; they're CRLF. No harm (Edit keeps a file's endings) | 1 | 2026-12-05 | Trust the tooling rule's list, or count with Python's `read_bytes().count(b"\r\n")` |
 | An Edit sent to a file not yet read this session (the user's global CLAUDE.md); the tool refused it, nothing lost | 1 | 2026-12-05 | Read a file before its first Edit |
+| "Run usage" read as Claude Code's `/usage` command, though the repo has `scripts\usage.ps1` (the server's disk use); the user had to say so | 1 | 2026-12-05 | Look in `scripts\` for a request naming a script-like word before reading it as a built-in command |
 | conda isn't on PATH in Claude's shells, so `test.ps1` failed | 1 (earlier) | earlier | Run the env's Python directly (CLAUDE.local.md) |
 | `ANDROID_HOME` wasn't found from the Bash tool, which lacks the user's own variables | 1 (earlier) | earlier | PowerShell's `GetEnvironmentVariable(..., 'User')` (tooling rule) |
 | Windows PowerShell 5.1 dropped the double quotes in `node -e "..."` | 1 (earlier) | earlier | Write the script to a file first (tooling rule) |
