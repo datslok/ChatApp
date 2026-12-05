@@ -27,14 +27,14 @@
    - [x] Editing and deleting your own messages; admins can edit and delete anyone's (tools/make_admin.py)
    - [x] @mentions and @everyone (stored by user id), with a red unread count per channel
    - [x] Notifications for DMs and mentions (desktop notifications, a generated sound, count in the tab title)
-   - [x] Custom emoji inside messages (typing :pog:, stored as <:id> tokens); emoji picker and jumbo emoji in messages; multi-line text box
+   - [x] Custom emoji in messages (:pog:, stored as <:id> tokens), the emoji picker, jumbo emoji, a multi-line text box
    - [x] Desktop app via Tauri (Windows installer, real notifications, automatic updates)
 - [x] **10.** Voice with WebRTC, through our own LiveKit server (self-hosted on this PC)
     - [x] LiveKit server (voice.ps1), reachable at voice.datslok.no (tunnel) with UDP/TCP forwarded on the router
     - [x] Voice tickets from our server (/voice-token: a JWT signed with the standard library)
     - [x] Lounge voice channel: join, mute, leave
     - [x] Voice settings: input and output device, mic and output volume, sensitivity (noise gate, with dB numbers)
-    - [x] Noise suppression like Discord's Krisp: Off / Light (the browser's own) / On (RNNoise, an AI filter; the default) / Extra strong on PCs (DeepFilterNet 3, since 2026-11-23)
+    - [x] Noise suppression like Discord's Krisp: Off, Light, On (RNNoise) and Extra strong on PCs (DeepFilterNet 3)
     - [x] Volume per person (in the profile popup, 0-200%)
     - [x] Who is in voice (in the sidebar, with 🔇 for muted) and a speaking ring
     - [x] Calls in DMs: ringing on every device, accept/decline, call notes in the DM
@@ -46,12 +46,12 @@
     - [x] Camera button, and video in the DM call banner
     - [x] A Lounge page with a tile for everyone (video or picture)
     - [x] Choosing the camera in Settings, with a preview
-    - [x] Tiles sized to fit, focus view (click a tile: big, the others as thumbnails; right-click: profile), fullscreen, and a resizable DM call banner
+    - [x] Tiles sized to fit, a focus view (click a tile), fullscreen, and a resizable DM call banner
 - [x] **12.** Screen sharing in calls and Lounge (through LiveKit, like the camera): 720p/1080p/1440p, 30/60 fps, with sound
 - [x] **13.** Start the chat (serve.ps1) and voice (voice.ps1) automatically with Windows, without open windows
     - [x] Scripts to run the server on its own PC (scripts\server\: install, export, import, update; scheduled tasks; README)
     - [x] Set up on the laptop and tested (a restart brings everything back by itself)
-- [x] **14.** Backups of chat.db and uploads/: nightly onto the server PC's second disk (30 days), and a copy fetched to the development PC
+- [x] **14.** Backups of chat.db and uploads/: nightly to the server's second disk (30 days), and a copy on the dev PC
 - [x] **15.** Everyday chat gaps, in this order:
     - [x] Clickable links in messages
     - [x] Clicking a notification goes to the message (browser and desktop app)
@@ -59,8 +59,8 @@
     - [x] Desktop app downloads: "Download this file?", a progress bar, then Explorer with the file selected
     - [x] Custom emoji: replace the picture (old messages and reactions keep working); GIFs animate in the picture editor
     - [x] A "get the Windows app" banner, and the download first in Settings
-    - [x] Automatic restart of the app when a new update is available after a disconnect (and after leaving a call; release-upload.ps1 restarts the chat)
-    - [x] Bugs & ideas: a form in Settings, saved on the server and emailed to the admins, an Inbox in Settings for admins (and tools/feedback.py)
+    - [x] The app restarts for a new update after a disconnect or a call (release-upload.ps1 restarts the chat)
+    - [x] Bugs & ideas: a form in Settings, saved and emailed to the admins, with an Inbox for them (and tools/feedback.py)
     - [x] What's new in Settings (a hand-written changelog), with a red dot on ⚙️ when there's something new
     - [x] Loading older messages when scrolling up (past the newest 50)
     - [x] Text formatting: **bold**, *italic*, `code`, code blocks, > quotes, ||spoilers||, ~~strikethrough~~
@@ -85,22 +85,22 @@
     - [x] A "New messages" divider where you stopped reading (also for messages that came while away)
     - [x] GIF search (GIPHY; Tenor's API was shut down in June 2026): the GIF button, saved on our server when sent
     - [x] Mobile online icon (a little phone instead of the dot when someone is only on phones)
-    - [x] Seasonal easter egg video (🎃 on your own picture in October; seasonal/ on the server), and a bigger picture at the bottom left
+    - [x] Seasonal easter egg video (🎃 on your picture in October; seasonal/ on the server), a bigger picture bottom left
     - [x] Push-to-talk, as an alternative to the noise gate
     - [x] detect user activity (toggle in settings) games, apps running, what they are doing, listening to spotify, and so on.
     - [x] Bug: after scrolling up, sending a message doesn't scroll back down to it (sending should always jump to the bottom)
 - [x] **19.** Watching together in calls
     - [x] A small floating window with the call's participants (who's talking), also while a share is in fullscreen
     - [x] A volume slider for a screen share's sound (separate from the person's voice)
-    - [x] Bug: sharing a screen with YouTube on it, the share went black after tabbing out (alt-tab): the browser stops drawing a covered window (occlusion), not our code; workarounds in the README, "A shared window goes black"
+    - [x] Bug: a shared YouTube window went black after alt-tab: the browser's occlusion, not our code (workarounds: running.md)
 - [x] **20.** Appearance (Settings → Appearance, saved with your account)
     - [x] The colours as CSS variables, so themes can change them
     - [x] Saved on the server with the account (checked there), applied before the page is drawn
-    - [x] The Appearance page: themes (Dark, Darker, Light, Blue, Purple, Green, Pink, Light pink), colour pickers for the main colours, font (Windows' own), text size
+    - [x] The Appearance page: eight themes, colour pickers for the main colours, a font (Windows' own), the text size
     - [x] Scale, in the desktop app only (WebView2's own zoom, through a new app version; browsers have Ctrl + and Ctrl −)
 - [x] **21.** The phone app (a PWA: installed from the website, no app store)
     - [x] Installable: manifest, icons (tools/make_pwa_icons.py), a service worker
-    - [x] Push notifications for DMs, mentions and calls while the chat is closed (Web Push, VAPID keys), opening the message when tapped
+    - [x] Push notifications for DMs, mentions and calls while the chat is closed (Web Push), opening the message on a tap
     - [x] Polish: a banner on phones: Install (Chrome's own dialog), then Turn on notifications
 - [ ] **22.** A native phone app: React Native with Expo, in `mobile/`, Android first (iPhone later from the same code)
     - [x] Setup: Android Studio and its SDK, an Expo project (JavaScript), a development build on the phone that updates live
@@ -109,42 +109,42 @@
     - [x] DMs, friends, unread dots and mentions
     - [x] The web chat's phone design: top bar with drawers (channels, members), messages grouped with pictures, Lucide icons
     - [x] The People page like the web's: tabs (Friends, Everyone, Requests, Blocked), Online/Offline, its buttons
-    - [x] Messages like the web: formatting (bold, code, links, maths), custom emoji, link previews, the emoji picker, GIFs, typing
+    - [x] Messages like the web: formatting, maths, custom emoji, link previews, the emoji picker, GIFs, typing
     - [x] Pictures and files: viewing (pinch to zoom), uploading (photos, camera, any file), downloading (open or share)
-    - [x] Sharing to the app: ChatApp in Android's share sheet (from the gallery, other apps), into a chat's tray, with the files' real names (still to test with a release build: a share that starts the app, which development builds' launcher swallows)
+    - [x] Sharing to the app from Android's share sheet, into a chat's tray, with the files' real names
     - [x] The chat's top bar: mute, search, pinned messages
     - [x] Profiles, the user menu (long press), your status, groups (create, add, rename, leave), invites
     - [x] Settings: my account, profile, appearance (themes, colours, text size), log out
-    - [x] The rest of Settings: the web's picture editor (move and zoom; animated GIFs stay animated for pictures, banners and emoji), Emoji, What's new, Bugs & ideas, Admin (with Ban and Make admin in the user menu), the seasonal easter egg
-    - [x] Voice and video calls (LiveKit's React Native library), also with the phone locked; the Lounge; Settings → Voice & audio and Video (with RNNoise and the mic volume in our own native code); the floating call window (also on the web page)
-    - [x] Push notifications through Firebase Cloud Messaging (stacked per chat, with the sender's picture), ringing calls (a small call window over the lock screen: only the caller, Accept and Decline; Accept asks to unlock first), the ping while the app is open; Settings → Notifications (with mute). Still to test with a release build: a tap that starts the closed app, which development builds' launcher swallows (as with sharing)
-    - [x] Distribution: the app's icon, a release signing key, the real server, an APK on the download page (and a popup offering it in the web chat on Android), and updates: new JavaScript switched to while the app is open (expo-updates against our own server), new APKs offered at start
-    - [ ] Next time: install "ChatApp Dev" next to the real app (the development build under its own name, untested); with the real app, test a share and a notification tap that start the closed app; a splash screen in the app's colours instead of the white one
+    - [x] The rest of Settings: the picture editor, Emoji, What's new, Bugs & ideas, Admin, the seasonal easter egg
+    - [x] Voice and video calls (LiveKit's React Native library), also locked; the Lounge; their settings; the call window
+    - [x] Push through Firebase Cloud Messaging: stacked per chat, calls ringing over the lock screen, Settings → Notifications
+    - [x] Distribution: the icon, a release key, an APK to download (offered on Android), live updates (expo-updates)
+    - [ ] Next time: "ChatApp Dev" beside the real app, a share and a tap that start the closed app, a coloured splash
 - [x] **23.** Chattus, an AI bot in the chat, with a language model on the server's graphics card
-    - [x] A local model answering (llama.cpp's llama-server with Qwen 3.5 9B; Ollama couldn't find the GTX 1070), started at boot ("ChatApp AI", install.ps1 -AI)
-    - [x] A bot account and a script that logs in and connects to the WebSocket: answers @Chattus anywhere, and everything in #chattus and in DMs to him
-    - [x] The channel's recent messages as context, answers as replies, a friendly personality with short chat-sized answers (English)
+    - [x] A local model answering (llama-server with Qwen 3.5 9B; Ollama couldn't find the GTX 1070), started at boot
+    - [x] A bot account and script: answers @Chattus anywhere, and everything in #chattus and in DMs to him
+    - [x] The channel's recent messages as context, answers as replies, friendly and short (English)
     - [x] Reactions, emoji in his answers, the custom emoji by name
     - [x] Looking at pictures (and what the custom emoji show)
-    - [x] Web search: Exa through its MCP server (no account; EXA_API_KEY optional), Wikipedia when Exa says no (a daily limit; "@Chattus search: ..." forces one)
+    - [x] Web search: Exa through its MCP server, else Wikipedia ("@Chattus search: ..." forces one)
     - [x] Dice and polls (the model reads what's asked; Python rolls, and posts the poll with numbers to vote with)
     - [x] On Claude Haiku 5.5 instead of the local model (a switch in .env), with Claude's own web search
     - [x] Reminders, with Claude only (the 9B model too often got the time wrong)
-    - [x] Searching the chat (with Claude: older messages he can't see; only the channels and the chat he's asked in), and a "bot" badge
+    - [x] Searching the chat (with Claude: only the channels and the chat he's asked in), and a "bot" badge
 - [x] **24.** Tidier server code: server.py (about 5,900 lines) split into modules by topic
-    - [x] A test suite first (tests/, test.ps1): a throwaway server tested from the outside only, so it proves the split changes nothing
+    - [x] A test suite first (tests/, test.ps1): a throwaway server tested from outside, proving the split changes nothing
     - [x] The shared bottom layer: the database (db.py) and what every part uses (connections, sending, the logged-in user)
-    - [x] One group per step, each with FastAPI's APIRouter and the whole suite run after it: accounts, messages, channels, people, files, voice, push, web (previews, GIFs), pages
-    - [x] server.py left with the app, the routers and the WebSocket handler; CLAUDE.md's "server.py, 'Section'" references updated
+    - [x] One group per step (FastAPI's APIRouter), the suite run after each: accounts, messages, channels, people, files
+    - [x] server.py left with the app, the routers and the WebSocket handler; the docs' section references updated
 - [x] **25.** Claude's rules checked, not remembered (as in my GameEngine, Browser and ClowderOS projects)
-    - [x] A short CLAUDE.md: rules for one part of the app in `.claude/rules/` (loaded only for those files), this PC's own facts in a git-ignored CLAUDE.local.md
+    - [x] A short CLAUDE.md: rules per part of the app in `.claude/rules/`, this PC's facts in a git-ignored CLAUDE.local.md
     - [x] Claude's memories moved to where they belong: rules, skills, notes, guides
     - [x] Skills: docs-review, compact-docs, go-live, server-logs, drive-phone, drive-desktop, check-page
     - [x] Hooks (`tools/hooks/claude_hooks.py`, with tests): blocks what breaks a rule, reminders before a commit
     - [x] A docs check (`tools/docs_check.py`, run by test.ps1): sizes, links, named files and sections exist
     - [x] A personal check (git hooks): no home folders or email addresses in a commit
     - [x] docs/notes/phone-app.md split by topic (it's twice the size limit)
-    - [x] What Caracal and ClowderOS added since (2026-12-05): a mistake log (docs/MISTAKES.md), hooks for heredocs and programs left running, the docs check in pre-commit with "one home per fact", working and tooling rules, new-session and add-test skills
+    - [x] What Caracal and ClowderOS added since (2026-12-05): a mistake log, two hooks, two docs checks, rules and skills
 
 ## Phone app parity
 
@@ -160,7 +160,7 @@ with Windows, activity detection, zoom, drag-and-drop, hover bars and keyboard s
     - [x] Copy text in the long-press menu
     - [x] The time of grouped messages (the web shows it on hover): in the long-press menu
     - [x] The character counter ("1850 / 2000", "Character limit reached", "No room for that emoji")
-    - [x] The NEW line live: gone when you send, moved to the first message that arrives while you're away, scrolled to when there are more new messages than fit
+    - [x] The NEW line live: gone when you send, moved to the first message while you're away, scrolled to
     - [x] Emptying a message while editing deletes it (and a file's caption can be cleared)
     - [x] Jump to the bottom when sending while scrolled up
     - [x] @everyone suggested in DMs and groups too, and people's status next to their names in @ suggestions
@@ -176,8 +176,8 @@ with Windows, activity detection, zoom, drag-and-drop, hover bars and keyboard s
     - [x] "No answer" / "Declined" wherever you are (the voice bar), not only in that DM's banner
     - [x] The call banner's height draggable and remembered
     - [x] The mic test during a call
-    - [x] The ringtone and call sounds follow the notification volume (the ringtone: the ring volume; the sounds in a call stay on the call's volume)
-    - [x] The screen share quality menu (720/1080/1440p, 30/60 fps) (sizes only: react-native-webrtc records a phone's screen at a fixed 30 fps)
+    - [x] The ringtone and call sounds follow the phone's volumes (ring, notification, and the call's in a call)
+    - [x] The screen share quality menu (720/1080/1440p, 30/60 fps; phones record their screen at 30 fps)
 - [x] People, notifications and the rest
     - [x] Logging in with an unverified email says "check your email" (now: back to a blank login screen)
     - [x] Links to the chat (?channel=&message=) open in the app (Android App Links)
@@ -188,14 +188,14 @@ with Windows, activity detection, zoom, drag-and-drop, hover bars and keyboard s
     - [x] Group rows in the sidebar show "N members"
     - [x] Profile in your own panel's menu
     - [x] "Add friends to send direct messages." when the DM list is empty
-- [ ] Noise suppression "Extra strong" (DeepFilterNet 3, on PCs since 2026-11-23) in the phone app too: libDF (Rust) built for Android in the call-service module, next to RNNoise in MicProcessor.kt; check that phones keep up first
+- [ ] Noise suppression "Extra strong" (DeepFilterNet 3) in the phone app too, if phones keep up (plan: voice-mic.md)
 
 ## Maybe later
 
-- [ ] Android developer verification, before Google enforces it in Norway (worldwide from 2027): register as a developer (the hobbyist account, if it fits 5-20 phones) and the app's package and release key, so our own APKs keep installing. No Play Store needed
-- [ ] Discord-style photo picker in the phone app: our own grid of recent photos under the text box (needs photo access, "limited access" included), which also gives the photos' real names
-- [ ] Soundboard in voice (short clips anyone in a call can play for everyone; uploads like custom emoji, a few built-in ones, its own volume)
-- [x] DeepFilterNet 3 noise suppression on PCs (2026-11-23): "Extra strong" in Settings → Voice & audio next to On/Light/Off, since RNNoise 0.2 with the -20 dB cap still let keyboards through. Runs on each PC, not on the server. From npm's `@workadventure/noise-suppression` 0.2.0 (MIT, its files committed after checking npm's hash; nothing fetched from anyone's CDN): 25 dB limit while talking, 45 dB in pauses through its pause gate, its leveller instead of the browser's automatic gain
+- [ ] Android developer verification before Google enforces it in Norway (2027), so our APKs keep installing
+- [ ] Discord-style photo picker in the phone app: a grid of recent photos under the text box (phone-messages.md)
+- [ ] Soundboard in voice: short clips anyone in a call can play for everyone (plan: voice.md)
+- [x] DeepFilterNet 3 noise suppression on PCs (2026-11-23): "Extra strong" in Settings → Voice & audio (voice-mic.md)
 
 ## Known limitations
 

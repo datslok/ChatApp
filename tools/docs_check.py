@@ -256,6 +256,31 @@ def check_claude_files(root, files):
     return problems
 
 
+# A ROADMAP.md step is one short line; its detail lives in the notes file that holds its plan or its "what was
+# tried" (the user's choice, 2026-12-05, as in Caracal and ClowderOS).
+LONGEST_ROADMAP_STEP = 120
+STEP = re.compile(r"^\s*- \[[ xX]\] (.*)$", re.MULTILINE)
+
+
+def step_prose(text):
+    """A step's prose: without `code` spans and link targets, which are names, not words to read."""
+    return re.sub(r"\]\([^)]*\)", "]", re.sub(r"`[^`]*`", "", text))
+
+
+def check_roadmap_steps(root, files):
+    if "ROADMAP.md" not in files:
+        return []
+    text = prose(read(root, "ROADMAP.md"))
+    problems = []
+    for match in STEP.finditer(text):
+        length = len(step_prose(match.group(1)).strip())
+        if length > LONGEST_ROADMAP_STEP:
+            number = text.count("\n", 0, match.start()) + 1
+            problems.append(f"ROADMAP.md:{number}: a step of {length} characters of prose (at most "
+                            f"{LONGEST_ROADMAP_STEP}): its detail goes in its notes file")
+    return problems
+
+
 # Twelve identical words in a row are almost never a coincidence; shorter runs catch stock phrases.
 REPEATED_RUN_WORDS = 12
 
@@ -290,7 +315,8 @@ def check_changelog(root, files):
 
 
 CHECKS = [check_budgets, check_links, check_file_names, check_section_references, check_covers, check_notes_index,
-          check_scripts_listed, check_public_docs, check_claude_files, check_repeats, check_changelog]
+          check_scripts_listed, check_public_docs, check_claude_files, check_repeats, check_roadmap_steps,
+          check_changelog]
 
 
 def problems(root=ROOT):

@@ -12,6 +12,7 @@ same log of the same tools' mistakes; a hook one of them earned may be ported be
 |---|---|---|---|
 | `sed -i`, or Python's `open(p, "w")`, flipped a whole file's line endings, so a small edit became a whole-file diff | 4 | 2026-10-15 | Hook (`line-endings`): git's endings put back after every edit and command |
 | The Bash tool changes a heredoc's body: non-ASCII (…, ·, emoji) fed to Python arrived mangled; in Caracal and ClowderOS a backslash-n became a real line break 34 and 9 times. Here: a Python edit of `tools/githooks/pre-commit` holding `\n`, blocked by the new hook, nothing lost | 2 | 2026-12-05 | Hook (`commands`): a heredoc whose body holds a backslash, or feeds Python non-ASCII, is blocked; use Write or Edit |
+| A doc's fact written beyond its source, caught on rereading before committing: "an Android build" for a missing `ANDROID_HOME`; which call sounds follow which phone volume, when moving a roadmap step into phone-calls.md | 2 | 2026-12-05 | Write only what the source says; reread each moved fact against its source |
 | An Edit sent to a file not yet read this session (the user's global CLAUDE.md); the tool refused it, nothing lost | 1 | 2026-12-05 | Read a file before its first Edit |
 | conda isn't on PATH in Claude's shells, so `test.ps1` failed | 1 (earlier) | earlier | Run the env's Python directly (CLAUDE.local.md) |
 | `ANDROID_HOME` wasn't found from the Bash tool, which lacks the user's own variables | 1 (earlier) | earlier | PowerShell's `GetEnvironmentVariable(..., 'User')` (tooling rule) |

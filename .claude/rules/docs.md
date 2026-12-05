@@ -28,9 +28,13 @@ Pick the narrowest home. One home per fact; elsewhere, link to it.
   addresses, which secrets were never rotated) never in a committed file. The personal check refuses some of it.
 - **Written for a reader:** short paragraphs of one idea, headings, bullets with a bold lead-in, tables for tabular
   data. In files Claude reads as rules, no paragraph past four sentences.
+- **In the user's voice** (the user's choice, 2026-12-05, as in Caracal and ClowderOS): the README, the guides and
+  the notes follow the "Voice" section of the user's style guide (where it is: CLAUDE.local.md). The essence first,
+  then unpacked; the reason before the label; direct, with no warm-up.
 - **When behaviour changes, rewrite its section; don't append.** A note's "what was tried" keeps its date.
 - **Budgets** (`tools/docs_check.py` fails past them): root `CLAUDE.md` 8 KB; each rule and skill 4 KB; `README.md`
-  8 KB; each guide or notes file 20 KB. Past its budget a file splits by topic.
+  8 KB; each guide or notes file 20 KB; a `ROADMAP.md` step 120 characters of prose (code and link targets don't
+  count), its detail in its notes file. Past its budget a file splits by topic.
 - **Compact, never lose meaning:** every fact, number and reason survives, moved to its home when over budget
   (`compact-docs` skill). Before each commit the hook names facts gone from every doc: say what was dropped and why.
 - **Same commit:** a change updates its notes file, its guide (for a manual step), What's new (for a feature friends

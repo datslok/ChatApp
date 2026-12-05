@@ -18,7 +18,7 @@ maths, and the parts of the page around the messages (member list, chat info, us
 | 3 | `core.js` | elements, connecting, server messages, channels, sidebar |
 | 4 | `notifications.js` | notifications, and every generated sound ([notifications.md](notifications.md)) |
 | 5 | `ui.js` | drawers, back button, popups, text box, emoji autocomplete |
-| 6 | `voice.js` | audio engine, mic, gate, volumes, who's in voice ([voice.md](voice.md)) |
+| 6 | `voice.js` | audio engine, mic, gate, volumes, who's in voice ([voice.md](voice.md), [voice-mic.md](voice-mic.md)) |
 | 7 | `video.js` | camera, screen sharing |
 | 8 | `rooms.js` | joining/leaving, DM calls, call banner, Lounge page |
 | 9 | `voice-settings.js` | voice settings |
@@ -37,8 +37,9 @@ Colours are `:root` variables in chat.css, named by role (web-page rule).
 
 ## Appearance
 
-`appearance.js` is Settings → Appearance: the theme (via `data-theme` on `<html>`), picked colours, `--font`
-and the text size.
+`appearance.js` is Settings → Appearance: the theme (via `data-theme` on `<html>`: Dark, Darker, Light, Blue,
+Purple, Green, Pink, Light pink), picked colours for the main colours, `--font` (Windows' own fonts) and the text
+size.
 
 - Theme, colours and font are kept with the account: `users.appearance`, saved with `POST /settings/appearance`,
   checked against the lists in accounts.py. They come in "welcome" and are sent to all the user's pages.

@@ -63,7 +63,8 @@ the point is for me to understand how it works, not just to have it done.
 | [messages.md](docs/notes/messages.md) | files per message, the viewer, recent and pinned DMs, muting, pins, search |
 | [files.md](docs/notes/files.md) | uploads, thumbnails, videos and our player, metadata, GIFs, link previews |
 | [web-page.md](docs/notes/web-page.md) | the page's scripts, appearance, caching, drafts, What's new, seasons, icons, emoji, maths, member list, landing pages |
-| [voice.md](docs/notes/voice.md) | LiveKit, calls and where they ring, mic processing, push to talk, the call window, screen shares |
+| [voice.md](docs/notes/voice.md) | LiveKit, calls and where they ring, the call window, screen shares |
+| [voice-mic.md](docs/notes/voice-mic.md) | the web page's mic: low cut, noise suppression, the safety net, push to talk |
 | [notifications.md](docs/notes/notifications.md) | the PWA, Web Push, the phone banner |
 | [phone-app.md](docs/notes/phone-app.md) | the native app: setup, code layout, connection, themes, settings, releases and live updates |
 | [phone-messages.md](docs/notes/phone-messages.md) | the native app's messages, files, sharing, buttons, people and groups |

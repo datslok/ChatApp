@@ -139,6 +139,9 @@ every doc; at the end of a turn one git call and one process listing.
 Caracal; about 0.2 s): it prints each problem and fails if there are any.
 
 - **Budgets:** CLAUDE.md 8 KB, each rule and skill 4 KB, README 8 KB, each guide or notes file 20 KB.
+- **Roadmap steps** are at most 120 characters of prose, not counting `code` and link targets (since 2026-12-05, as
+  in Caracal and ClowderOS). The 35 longer ones were shortened that day, their details moved into the notes files
+  (an open step's plan in its area's notes, often under "Planned (ROADMAP.md)").
 - **Links** between docs lead to a file that exists, and to a heading it has (GitHub's anchors).
 - **File names** in backticks are files in the repo, matched by their end (`src/voice.js` is mobile's), except
   those git never holds (logs, `latest.json`).

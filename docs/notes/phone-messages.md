@@ -77,7 +77,8 @@ would say "not logged in".
 - The + by the text box opens `AttachMenu`:
   - expo-image-picker's photo picker and camera. They give no real names, so a picture is named from the EXIF
     DateTimeOriginal like Samsung's camera (`20261014_182205.jpg`), else `photo-<time>.jpg`. Real names would
-    need photo access (see ROADMAP's Maybe).
+    need photo access. Planned (ROADMAP's Maybe): a Discord-style picker, our own grid of recent photos under the
+    text box, with photo access ("limited access" included), which also gives the real names.
   - expo-document-picker for any file, as it asks Android for the real name. `File.pickFileAsync` gave
     "document:1000006562".
 - The `Tray` above the box is the web's #tray: limits.files_per_message files, limits.upload_size each, all in one

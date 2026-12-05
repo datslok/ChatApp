@@ -73,6 +73,8 @@ From `tools/make_call_sounds.py` (rooms.js's tones).
 - Calling/join/leave go through the call-service module's `CuePlayer.kt` (SoundPool,
   USAGE_VOICE_COMMUNICATION_SIGNALLING, res/raw), because media sounds waited 5-6 s while Android switched into or
   out of call mode. The in-call cues stay signalling.
+- The volumes: the ringtone follows the ring volume and the other call sounds the notification volume, except in a
+  call, where they stay on the call's volume.
 
 ### The call service (locked phone)
 
