@@ -17,7 +17,7 @@ Homes and budgets: `.claude/rules/docs.md`. Shrinking: `compact-docs` skill.
    written for anyone hosting their own copy (example.com, "your PC", "the server").
 5. **Roadmap:** finished items ticked, the next ones still true.
 6. **What's new:** `features` matches what the chat can do now (Chattus reads it as the manual).
-7. **`README.md`:** short: what it is, how to try it, links to the guides.
+7. **`README.md`:** what it is, how to try it, links to the guides; within its budget.
 8. **Memory:** project rules out of Claude's memory (they live in CLAUDE.md, rules or skills); this PC's facts in
    CLAUDE.local.md; duplicates merged; stale entries deleted. Memory keeps only dated reminders and private facts.
 9. **Privacy:** no home folders, email addresses, local addresses or secrets in a committed file (the personal

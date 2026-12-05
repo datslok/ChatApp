@@ -138,7 +138,7 @@ every doc; at the end of a turn one git call and one process listing.
 `tools/docs_check.py`, run by `test.ps1` after a whole run and by git's `pre-commit` (since 2026-12-05, as in
 Caracal; about 0.2 s): it prints each problem and fails if there are any.
 
-- **Budgets:** CLAUDE.md 8 KB, each rule and skill 4 KB, README 8 KB, each guide or notes file 20 KB.
+- **Budgets:** CLAUDE.md 8 KB, each rule and skill 4 KB, README 20 KB (8 until 2026-12-05), each guide or notes file 20 KB.
 - **Roadmap steps** are at most 120 characters of prose, not counting `code` and link targets (since 2026-12-05, as
   in Caracal and ClowderOS). The 35 longer ones were shortened that day, their details moved into the notes files
   (an open step's plan in its area's notes, often under "Planned (ROADMAP.md)").

@@ -14,7 +14,7 @@ Pick the narrowest home. One home per fact; elsewhere, link to it.
 | A milestone or step, planned or done | `ROADMAP.md` | When looked up |
 | Anything done by hand: scripts, releases, server commands, backups | `docs/guides/<topic>.md`; scripts also in `docs/guides/scripts.md`, "Scripts at a glance" | When looked up |
 | How it works inside, why, and what was tried (with dates) | `docs/notes/<area>.md`, its `Covers:` line naming its files | Before changing that area |
-| What it is, how to try it, links to the guides | `README.md` (short) | When looked up |
+| What it is, how to try it, links to the guides | `README.md` | When looked up |
 | What friends see as new | `static/changelog.json` (`.claude/rules/whats-new.md`) | When editing it |
 | How we work, rules for almost every task, our own hosting | root `CLAUDE.md` | Every session, in full |
 | A rule for one part of the app | `.claude/rules/<part>.md` with `paths:` | Only when matching files are touched |
@@ -33,7 +33,7 @@ Pick the narrowest home. One home per fact; elsewhere, link to it.
   then unpacked; the reason before the label; direct, with no warm-up.
 - **When behaviour changes, rewrite its section; don't append.** A note's "what was tried" keeps its date.
 - **Budgets** (`tools/docs_check.py` fails past them): root `CLAUDE.md` 8 KB; each rule and skill 4 KB; `README.md`
-  8 KB; each guide or notes file 20 KB; a `ROADMAP.md` step 120 characters of prose (code and link targets don't
+  20 KB (the user's choice, 2026-12-05, as in Caracal and ClowderOS); each guide or notes file 20 KB; a `ROADMAP.md` step 120 characters of prose (code and link targets don't
   count), its detail in its notes file. Past its budget a file splits by topic.
 - **Compact, never lose meaning:** every fact, number and reason survives, moved to its home when over budget
   (`compact-docs` skill). Before each commit the hook names facts gone from every doc: say what was dropped and why.

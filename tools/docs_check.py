@@ -20,7 +20,7 @@ KILOBYTE = 1024
 BUDGETS_KB = [
     (re.compile(r"^CLAUDE\.md$"), 8),
     (re.compile(r"^\.claude/(rules/[^/]+|skills/[^/]+/SKILL)\.md$"), 4),
-    (re.compile(r"^README\.md$"), 8),
+    (re.compile(r"^README\.md$"), 20),
     (re.compile(r"^docs/(guides|notes)/[^/]+\.md$"), 20),
 ]
 
