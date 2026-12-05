@@ -145,11 +145,11 @@
     - [x] A personal check (git hooks): no home folders or email addresses in a commit
     - [x] docs/notes/phone-app.md split by topic (it's twice the size limit)
     - [x] What Caracal and ClowderOS added since (2026-12-05): a mistake log, two hooks, two docs checks, rules and skills
-- [ ] **26.** A tidier root folder, as in Caracal and ClowderOS (plan: operations.md, "The folders")
+- [x] **26.** A tidier root folder, as in Caracal and ClowderOS (plan: operations.md, "The folders")
     - [x] `dev/`: development's settings, database, uploads and secrets, in one folder (`DATA_DIR=dev`)
     - [x] `data/`: the server's database, uploads, releases, .env and logs, in one folder; `external/`: LiveKit, llama
     - [x] `scripts/`: serve, voice, llama and chattus; the root keeps setup, start and test
-    - [ ] The server moved by `scripts/server/move-to-data.ps1` (it asks for the tasks' Windows password)
+    - [x] The server moved by `scripts/server/move-to-data.ps1` (it asks for the tasks' Windows password)
 
 ## Phone app parity
 
