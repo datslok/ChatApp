@@ -142,8 +142,10 @@ Since 2026-12-05: a friend's PC showed a phone's HEVC video as a black box (the 
   During an upload a re-encode may take 80 s (Cloudflare gives up after 100); then the original stays.
 - **`attachments.codec_checked`:** 1 once the picture plays everywhere (or the long try was made). Uploads set
   it with `needs_h264` after re-packing; `repack_old_videos` re-encodes MP4s at 0 with 600 s, once each.
-- **AV1** is not converted. On 2026-12-05 the server held 99 MP4s: 54 AV1, 33 H.264, 12 HEVC (none HDR). Edge also
-  needs Windows' (free, usually preinstalled) AV1 Video Extension: add `"av1"` to `NEEDS_H264` if one is black.
+- **AV1** is not converted. On 2026-12-05 the server held 99 MP4s: 54 AV1, 33 H.264, 12 HEVC (none HDR). AV1
+  had played on that friend's PC all along; the black one was the first from the owner's phone's selfie camera,
+  which films HEVC. Edge also needs Windows' (free, usually preinstalled) AV1 Video Extension: add `"av1"` to
+  `NEEDS_H264` if one is ever black.
 
 ## Removing metadata
 
