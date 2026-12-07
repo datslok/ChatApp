@@ -1,6 +1,6 @@
 # Unpacks chatapp-data.zip (made by scripts\server\export.ps1 on the old PC) into the data folder: chat.db,
-# uploads/, releases/, seasonal/, .env and firebase-key.json, in data\. Run it on the new PC, before
-# scripts\server\install.ps1:
+# uploads/, releases/, seasonal/, .env, firebase-key.json and chattus-reminders.json, in data\. Run it on
+# the new PC, before scripts\server\install.ps1:
 #
 #   .\scripts\server\import.ps1                       (chatapp-data.zip in the project folder)
 #   .\scripts\server\import.ps1 D:\chatapp-data.zip   (somewhere else, like a USB stick)
@@ -31,7 +31,7 @@ if ((Test-Path chat.db) -and -not $Force) {
 
 Write-Host "Unpacking $Zip..."
 Expand-Archive -Path $Zip -DestinationPath $data -Force
-foreach ($item in "chat.db", "uploads", "releases", "seasonal", ".env", "firebase-key.json") {
+foreach ($item in "chat.db", "uploads", "releases", "seasonal", ".env", "firebase-key.json", "chattus-reminders.json") {
     $found = if (Test-Path $item) { "ok" } else { "MISSING" }
     Write-Host "  $item : $found"
 }

@@ -177,8 +177,8 @@ delivered again): stop the task `ChatApp bot`, copy the file back to `data\` the
 ## Moving to another PC
 
 1. **On the old server:** `.\scripts\server\export.ps1` makes `chatapp-data.zip` from `data\`: `chat.db` (a safe
-   copy, even while the chat runs), `uploads\`, `releases\`, `seasonal\`, `.env` and `firebase-key.json`. Copy it to a USB stick. **It
-   holds your secrets and everyone's messages**: delete it everywhere once the move is done.
+   copy, even while the chat runs), `uploads\`, `releases\`, `seasonal\`, `.env`, `firebase-key.json` and the AI
+   bot's `chattus-reminders.json`. Copy it to a USB stick. **It holds your secrets and everyone's messages**: delete it everywhere once the move is done.
 2. **On the new PC:** steps 2 and 4 of [Host your own](hosting.md), but instead of writing `data\.env`
    (step 3), unpack the data into `data\` before installing: `.\scripts\server\import.ps1 D:\chatapp-data.zip`.
    For the tunnel's token, use the same tunnel: in the Zero Trust dashboard, your tunnel → **Add a

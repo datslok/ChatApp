@@ -74,7 +74,7 @@ The guides cover this in "Host your own" and "Moving to another PC".
 
 | Script | Where | What it does |
 |--------|-------|--------------|
-| `scripts\server\export.ps1` | old PC | Makes `chatapp-data.zip` from `data\`: chat.db, uploads/, releases/, seasonal/, .env, the Firebase key. |
+| `scripts\server\export.ps1` | old PC | Makes `chatapp-data.zip` from `data\`: chat.db, uploads/, releases/, seasonal/, .env, the Firebase key, Chattus's reminders. |
 | `scripts\server\import.ps1` | new PC | Unpacks that zip into `data\` (an older zip too: same contents at its top). |
 | `scripts\server\install.ps1` | new PC, as admin | Sets everything up (below). |
 | `scripts\server\update.ps1` | server | git pull, packages, restart the chat; `-Voice` also restarts LiveKit. |
