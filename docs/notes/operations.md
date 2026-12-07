@@ -98,7 +98,7 @@ On the server PC, `scripts/server/backup.ps1` runs as the scheduled task "ChatAp
 install.ps1 step 8). It copies from `data\` into `E:\ChatApp-backups`, on the server PC's second disk, in the
 same layout as before the data folder:
 
-- a dated `chat.db` + `.env` (the last 30 days);
+- a dated `chat.db` + `.env`, `firebase-key.json` and `chattus-reminders.json` (the last 30 days);
 - all of `uploads/`, `releases/` and `seasonal/` (robocopy, nothing deleted).
 
 Its log is `data/logs/backup.log`.
