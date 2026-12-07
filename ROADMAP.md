@@ -197,7 +197,7 @@ with Windows, activity detection, zoom, drag-and-drop, hover bars and keyboard s
 
 ## Maybe later
 
-- [ ] Android developer verification before Google enforces it in Norway (2027), so our APKs keep installing
+- [ ] Early 2027: Android developer verification, the full account, so our APKs keep installing (phone-app.md)
 - [ ] Discord-style photo picker in the phone app: a grid of recent photos under the text box (phone-messages.md)
 - [ ] Soundboard in voice: short clips anyone in a call can play for everyone (plan: voice.md)
 - [x] DeepFilterNet 3 noise suppression on PCs (2026-11-23): "Extra strong" in Settings → Voice & audio (voice-mic.md)

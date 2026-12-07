@@ -278,6 +278,10 @@ Since 2026-10-15.
 - **Next time:** install "ChatApp Dev" next to the real app (the dev variant above; side by side is untested). With
   the real app, test a share and a notification tap that start the closed app (the gotcha above). A splash screen in
   the app's colours instead of the white one.
-- **Android developer verification,** before Google enforces it in Norway (worldwide from 2027): register as a
-  developer (the hobbyist account, if it fits 5-20 phones) and the app's package and release key, so our own APKs
-  keep installing. No Play Store needed.
+- **Android developer verification,** early 2027, before Google enforces it in Norway (worldwide in 2027, no date for
+  Norway found), so our own APKs keep installing. No Play Store needed.
+  - The full account (the user's choice, 2026-12-07): $25, photo ID and proof of address. The free hobbyist one
+    (50 devices, no ID) would have every friend approve their device.
+  - Then the package and the release key's SHA-256 fingerprint (`dev/releases/android.json`) in the Android Developer
+    Console, and an APK signed with that key, with Google's snippet in its assets, as proof.
+  - Google's rules: developer.android.com/developer-verification (read 2026-12-07; read again first).
