@@ -2,7 +2,8 @@
 # install.ps1, step 8), onto a second disk:
 #
 #   <Destination>\2026-10-11\chat.db   a safe copy of the database, one folder per day (the last 30 kept)
-#   <Destination>\2026-10-11\.env      the settings and secrets, with it (and firebase-key.json, if any)
+#   <Destination>\2026-10-11\.env      the settings and secrets, with it (and firebase-key.json and the
+#                                      AI bot's chattus-reminders.json, if any)
 #                                      (all from data\, the server's data folder: chatapp/config.py)
 #   <Destination>\uploads\             every uploaded file: only new ones are copied, nothing is
 #   <Destination>\releases\            ever deleted here (so a file deleted by mistake survives)
@@ -34,6 +35,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Copying chat.db failed." }
     Copy-Item data\.env $folder -Force
     if (Test-Path data\firebase-key.json) { Copy-Item data\firebase-key.json $folder -Force }  # (the phone app's pushes)
+    if (Test-Path data\chattus-reminders.json) { Copy-Item data\chattus-reminders.json $folder -Force }  # (the AI bot's)
 
     # 2. Uploads, releases and the seasonal videos: robocopy (Windows' own copy tool) copies only new
     #    and changed files. /E: with subfolders. No /PURGE: files deleted here stay in the backup.

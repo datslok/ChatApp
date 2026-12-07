@@ -146,7 +146,8 @@ Get-WinEvent Microsoft-Windows-TaskScheduler/Operational -MaxEvents 20 | Format-
 Every night at 04:00 the server backs itself up onto its backup disk (`E:\ChatApp-backups` by default;
 the scheduled task **ChatApp backup**), from the server's `data\`:
 
-- `2026-10-11\chat.db` and `.env` (and `firebase-key.json`): a safe copy of the database (and the settings) per day, the last 30 kept
+- `2026-10-11\chat.db` and `.env` (and `firebase-key.json`, and the AI bot's `chattus-reminders.json`): a safe copy of
+  the database (and the settings and reminders) per day, the last 30 kept
 - `uploads\`, `releases\` and `seasonal\`: every file, new ones added each night, nothing deleted
 
 Your own PC can fetch the newest one too, so there's a copy outside the server:
@@ -169,6 +170,9 @@ Start-ScheduledTask ChatApp
 ```
 
 Everything after that day's 04:00 is lost (messages, accounts, settings changed since).
+
+The AI bot's reminders, only if `data\chattus-reminders.json` itself is lost (an older copy sends the ones since
+delivered again): stop the task `ChatApp bot`, copy the file back to `data\` the same way, and start the task.
 
 ## Moving to another PC
 

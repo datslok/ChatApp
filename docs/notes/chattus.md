@@ -268,7 +268,8 @@ Qwen 9B got times wrong: reminders were tried on it and removed on 2026-10-13, t
 - `save_reminder` checks it (in the future, within a year, 20 per person; up to 5 min in the past = the next
   minute) and confirms the saved time.
 - A reminder asked for in a DM between friends goes to his own DM (no reply_to).
-- Kept in `chattus-reminders.json` (in `data/`, git-ignored, loaded only with Claude).
+- Kept in `chattus-reminders.json` (in `data/`, git-ignored, loaded only with Claude; in the nightly backup since
+  2026-12-07).
 - `watch_reminders` (every 30 s) queues `DELIVER_REMINDERS`; `deliver_reminders` joins the chat and sends
   "@name ⏰ what" as a reply, adding "(sorry, a bit late)" after 10 min.
 
