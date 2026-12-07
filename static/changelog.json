@@ -128,6 +128,12 @@
   ],
   "changes": [
     {
+      "date": "2026-12-07",
+      "items": [
+        "📱 The Android app no longer says \"Reconnecting…\" forever on some Wi-Fi networks where everything else works (there it can take about 20 seconds to connect)"
+      ]
+    },
+    {
       "date": "2026-12-05",
       "items": [
         "🎬 Videos filmed on a phone no longer play as a black box on some PCs: the server turns them into a format every PC can play, and has done the same to the ones already sent"

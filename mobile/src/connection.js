@@ -13,7 +13,10 @@ import { limits } from './limits';
 
 const PING_EVERY = 15000;     // ms between heartbeat pings while the app is on screen (see pingSent)
 const PONG_WAIT = 6000;       // ms without an answer before the connection counts as dead
-const OPEN_WAIT = 10000;      // ms a new connection may take to open before we try again (see connectStarted)
+// ms a new connection may take to open before we try again (see connectStarted). 30 s, because where IPv6 is
+// broken, Android tries the site's two IPv6 addresses first, 10 s each, and only then IPv4: giving up sooner
+// meant never connecting there (docs/notes/phone-app.md, "Broken IPv6").
+const OPEN_WAIT = 30000;
 const SEND_GIVE_UP = 30000;   // ms before an unconfirmed message turns red (Retry, Delete)
 
 // The newest emoji version each Android draws (its API level -> Unicode's emoji version): newer

@@ -111,8 +111,24 @@ memory) confirms a repeat without saving it twice; "sent"/"not_sent" go to the s
   without answering pings.
 - The fix, connections.py `send`: after `SEND_TIMEOUT` 5 s the client is marked `stuck` (skipped) and its chat()
   task cancelled (cleaned up like a close). tests/test_messages.py `never_reading` reproduces it.
-- The app: `OPEN_WAIT` 10 s for a connection still opening (React Native waits for the upgrade's answer for
-  ever), and onopen closes one that was already replaced.
+- The app: `OPEN_WAIT` for a connection still opening (React Native waits for the upgrade's answer for
+  ever; 10 s then, 30 s since 2026-12-07, below), and onopen closes one that was already replaced.
+
+### Broken IPv6
+
+2026-12-07, the user's tablet: "Reconnecting…" for ever, on fast Wi-Fi where Chrome worked.
+
+- The cause: the tablet's IPv6 timed out (test-ipv6.com: 0/10). React Native's OkHttp (4.x) tries a site's addresses
+  one at a time, 10 s each (WebSocketModule's `connectTimeout`), and Cloudflare gives the site two IPv6 addresses
+  before the IPv4 ones. So IPv4's turn came after about 20 s, but `OPEN_WAIT` gave up at 10 s. Chrome tries both
+  kinds at once.
+- In the server's log: the home's IPv4 address only, a new `/ws` accepted every 10 s, and the welcomes' requests
+  (changelog.json, android.json) coming late, from connections the app had already left behind.
+- The fix: `OPEN_WAIT` 30 s, so such a device connects after about 20 s. The price: a server that never answers the
+  upgrade is retried after 30 s, not 10. Connecting fast would take native code (OkHttp 5 tries both kinds at
+  once) and a new APK.
+- On the device: Wi-Fi off and on, a restart, or forgetting the network and joining it again. The tablet's IPv6 worked
+  after that advice (which step did it isn't known).
 
 ## Logging in and verifying
 
