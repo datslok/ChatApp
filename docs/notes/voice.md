@@ -166,6 +166,16 @@ app unclickable (hand cursor everywhere) until a restart, and once the picker's 
 safer version would have to tell the bar from the picker (e.g. wait until the picker is gone, or match the bar's
 size/position) and be tested on this PC first.
 
+**Open: the bar stayed after a share ended** (seen once, reported 2026-12-15). Windows app, a shared window, stopped
+with the call's 🖥️ button; the user closed the bar by hand. WebView2 was 158.0.4370.61. Cause unknown, not reproduced.
+
+- **Read, not tested:** `setScreenShareEnabled(false)` unpublishes the screen and its sound, and LiveKit calls `stop()`
+  on both tracks. No clone of the track was found that would keep the capture running.
+- **The test to do** (opens windows, so ask first): share a window and stop it about ten times, checking each time
+  whether the track's `readyState` is "ended" and whether the bar is still there.
+- **Ended, but the bar stays:** WebView2's fault; the app could close the bar after a stop, without touching a new
+  share's picker. **Still live:** our bug; fix that, never hide the bar.
+
 ## Planned (ROADMAP.md)
 
 - **A soundboard:** short clips anyone in a call can play for everyone. Uploaded like custom emoji, a few built-in
