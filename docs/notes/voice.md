@@ -166,15 +166,19 @@ app unclickable (hand cursor everywhere) until a restart, and once the picker's 
 safer version would have to tell the bar from the picker (e.g. wait until the picker is gone, or match the bar's
 size/position) and be tested on this PC first.
 
-**Open: the bar stayed after a share ended** (seen once, reported 2026-12-15). Windows app, a shared window, stopped
-with the call's 🖥️ button; the user closed the bar by hand. WebView2 was 158.0.4370.61. Cause unknown, not reproduced.
+**The bar is honest: if it stays after a share, the capture is still running.** Fixed 2026-12-15. After a stop with
+the 🖥️ button the share left the call, but the browser went on capturing the window, so the bar stayed.
 
-- **Read, not tested:** `setScreenShareEnabled(false)` unpublishes the screen and its sound, and LiveKit calls `stop()`
-  on both tracks. No clone of the track was found that would keep the capture running.
-- **The test to do** (opens windows, so ask first): share a window and stop it about ten times, checking each time
-  whether the track's `readyState` is "ended" and whether the bar is still there.
-- **Ended, but the bar stays:** WebView2's fault; the app could close the bar after a stop, without touching a new
-  share's picker. **Still live:** our bug; fix that, never hide the bar.
+- **Why:** the room is made with `stopLocalTrackOnUnpublish: false` (rooms.js, so the microphone survives leaving a
+  call), and LiveKit then doesn't stop a screen share's tracks either. `stopScreenShare` (video.js) now stops them
+  itself, like leaveVoice does. Not in LocalTrackUnpublished: LiveKit also unpublishes when it republishes after a
+  reconnect.
+- **The phone app** doesn't set that option.
+- **Tested** in a test copy of the Windows app (WebView2 158.0.4370.61), sharing a window: before, the track was
+  still "live" and the bar up in 3 of 3 stops; after, "ended" and the bar gone in 10 of 10.
+- **To test it again** (opens windows, so ask first): a dev build with its own `identifier` (desktop-app.md), with
+  `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` set to `--remote-debugging-port=... --mute-audio
+  --auto-select-desktop-capture-source="<window title>"` (no picker), driven over the DevTools protocol.
 
 ## Planned (ROADMAP.md)
 

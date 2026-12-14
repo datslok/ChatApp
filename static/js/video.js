@@ -207,6 +207,13 @@ async function startScreenShare() {
 
 async function stopScreenShare() {
   stopAppAudio();
+  // End the capture ourselves, the picture's and the sound's. The room is made with
+  // stopLocalTrackOnUnpublish: false (rooms.js, for the microphone), so LiveKit only takes the share
+  // out of the call: the browser would go on capturing, with its "sharing your screen" bar still up.
+  for (const source of [LivekitClient.Track.Source.ScreenShare, LivekitClient.Track.Source.ScreenShareAudio]) {
+    const publication = voiceRoom && voiceRoom.localParticipant.getTrackPublication(source);
+    if (publication && publication.track) publication.track.stop();
+  }
   if (voiceRoom) await voiceRoom.localParticipant.setScreenShareEnabled(false).catch(() => {});
   sharing = false;
   showShareButtons();
