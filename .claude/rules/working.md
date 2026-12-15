@@ -17,6 +17,8 @@ with me". Where those projects are: CLAUDE.local.md.
 - **Never say "still running"** without reading its output and the process list.
 - **Long runs in the background** (`test.ps1`, a build): write the docs meanwhile, and commit only once it passed.
 - **Facts from memory are marked as such** until a search, a doc or the code confirms them.
+- **A fault that comes and goes:** ask first when it started and what ended it, before naming a cause (the user's
+  yes, 2026-12-15, after three wrong first guesses).
 - **Unclear wording:** read the user's other projects before interpreting a rule, and never present an
   interpretation as the rule.
 - **Never `git checkout -- <file>` over other uncommitted work:** undo by Edit, or copy it to the scratchpad and back.
