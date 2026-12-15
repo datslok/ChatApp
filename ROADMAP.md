@@ -93,6 +93,7 @@
     - [x] A small floating window with the call's participants (who's talking), also while a share is in fullscreen
     - [x] A volume slider for a screen share's sound (separate from the person's voice)
     - [x] Bug: a shared YouTube window went black after alt-tab: the browser's occlusion, not our code (workarounds: running.md)
+    - [x] Bug: after 🖥️ stop, the PC went on capturing the window and its "sharing" bar stayed (voice.md)
 - [x] **20.** Appearance (Settings → Appearance, saved with your account)
     - [x] The colours as CSS variables, so themes can change them
     - [x] Saved on the server with the account (checked there), applied before the page is drawn
