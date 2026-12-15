@@ -130,7 +130,8 @@
     {
       "date": "2026-12-15",
       "items": [
-        "📞 Stopping a screen share with the 🖥️ button on a PC now really ends it: the \"is sharing a window\" bar used to stay on your screen. (The others in the call had already stopped seeing your screen)"
+        "📞 Stopping a screen share with the 🖥️ button on a PC now really ends it: the \"is sharing a window\" bar used to stay on your screen. (The others in the call had already stopped seeing your screen)",
+        "📞 Your voice is as loud after leaving a call and joining again as it was before (on a PC, some people suddenly got very quiet). If others now hear you too quietly in every call, turn up your microphone volume in Settings → Voice & audio"
       ]
     },
     {

@@ -331,6 +331,33 @@ async function openMic() {
     noiseSuppression: choice !== "off" && !useStrong && !useRnnoise,
     autoGainControl: !useStrong,
   };
+  // Another microphone open (Extra strong taking over, or a changed setting): stop it before asking for
+  // the new one. While one is open, Edge (Chromium) gives the new one the old one's clean-up, whatever we
+  // ask for, so the automatic gain stayed on after a reload and was only really off on a rejoin.
+  if (micStream) {
+    for (const track of micStream.getTracks()) track.stop();
+  }
+  let stream;
+  try {
+    stream = await askForMic(audio);
+  } catch (error) {
+    closeMic();  // the old one is stopped already
+    if (micPublication) showNoMicrophone(error);  // in a call: say so, instead of being silent unnoticed
+    throw error;
+  }
+  closeMic();  // let go of the old one's place in the chain
+  micStream = stream;
+  micSource = context.createMediaStreamSource(stream);
+  // The microphone → the low cut (see above) → the chosen noise suppression (or straight to the volume).
+  // The low cut stays in the engine between microphones, so first let go of where it led last time.
+  micSource.connect(lowCut.input);
+  lowCut.output.disconnect();
+  lowCut.output.connect(useStrong ? strongFilter.node : useRnnoise ? denoiser : micGain);
+  listDevices();  // now that we may use the microphone, the browser tells us the devices' names
+}
+
+// The chosen microphone, with these clean-up wishes; the default one if the chosen one isn't there.
+async function askForMic(audio) {
   const chosen = voiceSettings.inputDevice;
   let stream;
   try {
@@ -348,15 +375,7 @@ async function openMic() {
   }
   const got = stream.getAudioTracks()[0]?.getSettings().deviceId;
   if (chosen && got && got !== chosen) console.warn("Asked for microphone", chosen, "but got", got);
-  closeMic();  // another microphone was open (switching devices): close that one first
-  micStream = stream;
-  micSource = context.createMediaStreamSource(stream);
-  // The microphone → the low cut (see above) → the chosen noise suppression (or straight to the volume).
-  // The low cut stays in the engine between microphones, so first let go of where it led last time.
-  micSource.connect(lowCut.input);
-  lowCut.output.disconnect();
-  lowCut.output.connect(useStrong ? strongFilter.node : useRnnoise ? denoiser : micGain);
-  listDevices();  // now that we may use the microphone, the browser tells us the devices' names
+  return stream;
 }
 
 function closeMic() {

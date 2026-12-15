@@ -28,6 +28,18 @@ warns in the console. It also warns if the track's `getSettings().deviceId` isn'
   cancellation, gain, noise suppression), and on Windows (the Windows app's WebView2 too) it often took the Windows
   default instead, so the list did nothing.
 
+**The old microphone is stopped before the new one is asked for** (since 2026-12-15). While one is open, Chromium
+gives a new one on the same device the old one's clean-up, whatever is asked for (`getSettings()` tells).
+
+- Why: after a reload RNNoise stands in for Extra strong, with the browser's automatic gain on. The switch asked for
+  it off while the first was still open, so it stayed on. Only a rejoin without a reload really had it off, and a
+  quiet mic was suddenly very quiet (the user's girlfriend, 2026-12-15, normal again after a reload).
+- Measured in headless Edge 159, a fake quiet mic, first call / rejoin: -25.5 / -48.3 dB before, -48.5 / -48.6 after.
+  Changing the noise suppression in a call didn't change the gain either; now it does.
+- So sound judged in calls before this (Extra strong, its 6 dB boost) may have had the browser's gain under it.
+  If quiet mics are now too quiet in every call, look at `POST_GAIN_MAX_DB`.
+- If the new one doesn't open, the old one is gone too: in a call `openMic` shows "Connected, no microphone".
+
 ## The low cut
 
 Code: voice.js, "The low cut". Since 2026-11-24, always on (not a setting), on PCs.
