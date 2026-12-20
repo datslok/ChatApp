@@ -113,6 +113,7 @@
     - [x] The People page like the web's: tabs (Friends, Everyone, Requests, Blocked), Online/Offline, its buttons
     - [x] Messages like the web: formatting, maths, custom emoji, link previews, the emoji picker, GIFs, typing
     - [x] Pictures and files: viewing (pinch to zoom), uploading (photos, camera, any file), downloading (open or share)
+    - [x] Videos full screen like pictures: swiping through both, turning sideways, download, and Save all
     - [x] Sharing to the app from Android's share sheet, into a chat's tray, with the files' real names
     - [x] The chat's top bar: mute, search, pinned messages
     - [x] Profiles, the user menu (long press), your status, groups (create, add, rename, leave), invites
