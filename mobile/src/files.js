@@ -157,6 +157,21 @@ export async function saveFile(file, copy) {
   return saved;
 }
 
+// Save several attachments (the message menu's "Save all"), one after the other. Goes on when one fails.
+// Returns how many were saved.
+export async function saveAll(files) {
+  let saved = 0;
+  for (const file of files) {
+    try {
+      await saveFile(file, await downloadFile(file));
+      saved += 1;
+    } catch {
+      // Counted by its absence: the caller says how many of them made it.
+    }
+  }
+  return saved;
+}
+
 // Empty the app's folders of copies (at every start): downloads/ was only needed for Open and Share,
 // and the other app has long since read it; shared/ holds files shared to the app (modules/shared-files)
 // for the tray, which doesn't outlive the app. The pickers copy what's picked into the cache too, and

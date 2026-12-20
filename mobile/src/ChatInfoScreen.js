@@ -12,7 +12,6 @@ import ImageViewer from './ImageViewer';
 import Members from './Members';
 import { CardButton, MessageCard, askToPin } from './MessageCard';
 import { FileAttachment, openLink } from './MessageText';
-import VideoScreen from './VideoScreen';
 import { COVER_FACTOR, pictureUri } from './files';
 import { clock, dayName } from './time';
 import { useStyles, useTheme } from './theme';
@@ -214,12 +213,7 @@ function MediaTile({ file, message, onJump }) {
           />
         )}
       </Pressable>
-      {open && file.video ? (
-        <VideoScreen
-          path={`/uploads/${encodeURIComponent(file.id)}`} audio={file.audio !== false} onClose={() => setOpen(false)} onJump={jump}
-        />
-      ) : null}
-      {open && !file.video ? <ImageViewer files={[file]} onClose={() => setOpen(false)} onJump={jump} /> : null}
+      {open ? <ImageViewer files={[file]} onClose={() => setOpen(false)} onJump={jump} /> : null}
     </>
   );
 }

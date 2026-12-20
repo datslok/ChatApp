@@ -234,7 +234,7 @@ WebSocket `{"type": "chat_info", "tab", "before"}` -> "chat_info" {items, more, 
 ### Phone
 
 `src/ChatInfoScreen.js`: full screen with Settings' tab row; Members.js, PinsScreen's cards, `FileAttachment`,
-ImageViewer/VideoScreen with `onJump`. Videos are ▶ squares, with no first frame. It's opened by ChatTitle's
+ImageViewer with `onJump`. Videos are ▶ squares, with no first frame. It's opened by ChatTitle's
 `onInfo` (popup "info", drawn by ChatScreen); connection.js has `watchChatInfo` ({batch, news}) /
 `askChatInfo`. See [phone-app.md](phone-app.md).
 

@@ -12,7 +12,6 @@ import { useStyles, useTheme } from './theme';
 import { SERVER } from './config';
 import { COVER_FACTOR, downloadFile, openFile, pictureUri, saveFile } from './files';
 import { isOnlyEmoji, parseMessage, tokensToCodes } from './format';
-import VideoScreen from './VideoScreen';
 
 // A custom emoji's picture. /custom-emoji/files/ only answers logged-in people; React Native's
 // <Image> sends the login cookie along like everything else. (Animated ones play: animated WebP is
@@ -297,7 +296,7 @@ export function FittedImage({ uri, maxWidth, maxHeight, style, onPress, onLongPr
 
 // ----- What comes after the text
 
-const isMedia = (file) => file.image || file.video;
+export const isMedia = (file) => file.image || file.video;
 
 // A message's files (the web page's makeAttachments): its pictures and videos first (one on its own as
 // big as it may be, several as a MediaGrid), then each other file's name. sender: who sent it (their
@@ -336,21 +335,18 @@ function Attachment({ file, sender, onLongPress }) {
 // Several pictures and videos as a grid (the web page's makeMediaGrid, same rule): 6 columns, a tile
 // 6, 3 or 2 of them wide; halves for 2 and 4, else rows of three after a first row with what's left
 // over (5 = 2 + 3, 7 = 1 + 3 + 3). Tiles are squares (a whole-row one twice as wide as tall), the
-// picture cut to fit. A tap on a picture opens the viewer, which swipes through the grid's pictures;
-// a video (a dark square with ▶, like the chat info screen's: a first frame would need a player each)
-// opens VideoScreen.
+// picture cut to fit, a video a dark square with ▶ (like the chat info screen's: a first frame would need a
+// player each). A tap opens the viewer, which swipes through all of them.
 const GRID_GAP = 4;
 
 function MediaGrid({ media, onLongPress }) {
   const styles = useStyles(makeStyles);
   const [room, setRoom] = useState(400);  // how wide it may be here
-  const [viewing, setViewing] = useState(null);  // the picture's place among `pictures`, while open
-  const [watching, setWatching] = useState(null); // the video playing, while open
+  const [viewing, setViewing] = useState(null);  // which one is open in the viewer (its place in `media`)
   const width = Math.min(room, 400);
   const count = media.length;
   const halves = count === 2 || count === 4;
   const firstRow = count % 3;
-  const pictures = media.filter((file) => file.image);
   // A tile `span` columns wide: its share of the width, less the gaps between the tiles of its row.
   const tileWidth = (span) => Math.floor(((width - GRID_GAP * (6 / span - 1)) * span) / 6);
   return (
@@ -363,7 +359,7 @@ function MediaGrid({ media, onLongPress }) {
             <Pressable
               key={file.id}
               style={({ pressed }) => [styles.gridTile, tile, pressed && styles.attachmentPressed]}
-              onPress={() => (file.video ? setWatching(file) : setViewing(pictures.indexOf(file)))}
+              onPress={() => setViewing(index)}
               onLongPress={onLongPress}
             >
               {file.video ? (
@@ -379,21 +375,16 @@ function MediaGrid({ media, onLongPress }) {
           );
         })}
       </View>
-      {viewing !== null ? <ImageViewer files={pictures} index={viewing} onClose={() => setViewing(null)} /> : null}
-      {watching ? (
-        <VideoScreen
-          path={`/uploads/${encodeURIComponent(watching.id)}`} audio={watching.audio !== false} onClose={() => setWatching(null)}
-        />
-      ) : null}
+      {viewing !== null ? <ImageViewer files={media} index={viewing} onClose={() => setViewing(null)} /> : null}
     </View>
   );
 }
 
 // A video: its first picture as big as a picture may be (at most 400 x 300) with a play button on it,
-// and the download link under it. A tap plays it in a popup with our control bar right under it
-// (VideoScreen.js; Android's own full screen had its controls at the bottom of the screen). (Phone reason
+// and the download link under it. A tap plays it full screen with our control bar right under it
+// (ImageViewer.js; Android's own full screen had its controls at the bottom of the screen). (Phone reason
 // for not copying the web page's player in the message: the message's long-press Pressable takes the
-// touches, so the player's own controls never got them; the popup is a window of its own.)
+// touches, so the player's own controls never got them; the viewer is a window of its own.)
 // expo-video's player (Android's ExoPlayer) downloads with its own HTTP client, which doesn't send
 // React Native's login cookie, so we give it the cookie as a header (modules/cookies). It fetches the
 // video in pieces as it plays; until play is pressed, only enough for the first picture.
@@ -405,7 +396,7 @@ function VideoAttachment({ file, sender, onLongPress }) {
     return { uri: `${SERVER}/uploads/${encodeURIComponent(file.id)}`, headers: cookie ? { Cookie: cookie } : undefined };
   }, [file.id]);
   const player = useVideoPlayer(source);  // one player per video message, for its first picture; never plays
-  const [watching, setWatching] = useState(false);  // the popup is open (with a player of its own)
+  const [watching, setWatching] = useState(false);  // the viewer is open (with a player of its own)
   const [natural, setNatural] = useState(null);  // the video's own {width, height}, once it has loaded
   const [room, setRoom] = useState(400);          // how wide it may be here
   useEventListener(player, 'sourceLoad', ({ availableVideoTracks }) => {
@@ -444,11 +435,7 @@ function VideoAttachment({ file, sender, onLongPress }) {
         </View>
       </View>
       <FileAttachment file={file} sender={sender} onLongPress={onLongPress} />
-      {watching ? (
-        <VideoScreen
-          path={`/uploads/${encodeURIComponent(file.id)}`} audio={file.audio !== false} onClose={() => setWatching(false)}
-        />
-      ) : null}
+      {watching ? <ImageViewer files={[file]} onClose={() => setWatching(false)} /> : null}
     </View>
   );
 }

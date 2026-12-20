@@ -1,6 +1,6 @@
 # The phone app: messages, files and people
 
-Covers: `mobile/src/Chat`, `mobile/src/Message`, `mobile/src/MathView.js`, `mobile/src/ImageViewer.js`, `mobile/src/PictureEditor.js`, `mobile/src/VideoScreen.js`, `mobile/src/ShareScreen.js`, `mobile/src/PinsScreen.js`, `mobile/src/SearchScreen.js`, `mobile/src/PeopleScreen.js`, `mobile/src/PersonPicker.js`, `mobile/src/Picker.js`, `mobile/src/GroupScreen.js`, `mobile/src/Members.js`, `mobile/src/UserMenu.js`, `mobile/src/ProfileScreen.js`, `mobile/src/InviteScreen.js`, `mobile/src/chats.js`, `mobile/src/files.js`, `mobile/src/format.js`, `mobile/src/friends.js`, `mobile/src/people.js`, `mobile/modules/downloads/`, `mobile/modules/shared-files/`
+Covers: `mobile/src/Chat`, `mobile/src/Message`, `mobile/src/MathView.js`, `mobile/src/ImageViewer.js`, `mobile/src/PictureEditor.js`, `mobile/src/VideoPlayer.js`, `mobile/src/VideoScreen.js`, `mobile/src/ShareScreen.js`, `mobile/src/PinsScreen.js`, `mobile/src/SearchScreen.js`, `mobile/src/PeopleScreen.js`, `mobile/src/PersonPicker.js`, `mobile/src/Picker.js`, `mobile/src/GroupScreen.js`, `mobile/src/Members.js`, `mobile/src/UserMenu.js`, `mobile/src/ProfileScreen.js`, `mobile/src/InviteScreen.js`, `mobile/src/chats.js`, `mobile/src/files.js`, `mobile/src/format.js`, `mobile/src/friends.js`, `mobile/src/people.js`, `mobile/modules/downloads/`, `mobile/modules/shared-files/`
 
 The native app's messages, pictures and files, sharing to the app, the chat's buttons, and people and groups. Setup, layout, the connection, settings and releases: [phone-app.md](phone-app.md); calls and push: [phone-calls.md](phone-calls.md).
 
@@ -86,9 +86,11 @@ would say "not logged in".
 
 ### Viewing and saving
 
-- A tapped picture opens `src/ImageViewer.js`: a Modal with its own GestureHandlerRootView. Pinch, drag and double
+- A tapped picture or video opens `src/ImageViewer.js`: a Modal with its own GestureHandlerRootView. Pinch, drag and double
   tap via react-native-gesture-handler + reanimated; zoom only there. The viewer's download button saves too, with
   a toast; Share is only there.
+- Save all (since 2026-12-20): in the long-press menu of a message with several pictures and videos (files.js
+  `saveAll`, one after the other). Other files aren't in it: those ask first, with a warning.
 - A tapped file asks "Download this file?" like the desktop app, shows a bar, saves it in Download straight away
   (like a browser; the user's wish) and asks Close / Open (Open opens the Download copy by its content:// Uri).
 
@@ -116,8 +118,16 @@ autolinked from `modules/`).
 
 ### Videos
 
-- `src/VideoScreen.js` has our own bar under the video: time bar, play, time, mute, volume. Android's controls
-  were a big overlay with no volume. Chat videos use it too, as does the season video (`src/SeasonScreen.js`).
+- `src/VideoPlayer.js` has the player and our own bar: time bar, play, time, mute, volume. Android's controls
+  were a big overlay with no volume. The viewer uses it for chat videos, and `src/VideoScreen.js`, a popup, for the
+  season video (`src/SeasonScreen.js`).
+- Chat videos open in the viewer since 2026-12-20 (the user's wish; a popup before, and one in a grid couldn't be
+  downloaded): the same bar with download and share, and a swipe goes through pictures and videos alike.
+- While a video is open the app turns with the phone (expo-screen-orientation, like a call's big tile: FocusView
+  in phone-calls.md); a picture is always upright. Sideways the video fills the screen, with the bars over it for 3 s after a
+  touch; a tap shows or hides them, or plays a paused video. Upright, a tap plays or pauses.
+- The swipe covers the video and the dark around it, not the controls, whose sliders need the finger. The video is a
+  textureView so that it follows the finger.
 
 ## Sharing to the app
 

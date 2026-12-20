@@ -6,12 +6,12 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import {
   ActivityIndicator, Alert, Animated, BackHandler, Easing, FlatList, Image, Keyboard, Modal, Pressable,
-  StyleSheet, Text, TextInput, View,
+  StyleSheet, Text, TextInput, ToastAndroid, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import Icon from './Icon';
-import MessageText, { Attachments, CustomEmoji, LinkPreview, formatSize } from './MessageText';
+import MessageText, { Attachments, CustomEmoji, LinkPreview, formatSize, isMedia } from './MessageText';
 import ChatInfoScreen from './ChatInfoScreen';
 import { askToPin } from './MessageCard';
 import PinsScreen from './PinsScreen';
@@ -20,7 +20,7 @@ import SearchScreen from './SearchScreen';
 import { useStyles, useTheme } from './theme';
 import { chatLabel } from './chats';
 import { SERVER } from './config';
-import { forgetCopies, uploadFile } from './files';
+import { forgetCopies, saveAll, uploadFile } from './files';
 import { copySharedFile } from '../modules/shared-files';
 import { Avatar, BotBadge, nameColor } from './people';
 import { dayName, headerTime, isSameDay } from './time';
@@ -322,10 +322,12 @@ function replyContent(reply, users, emoji, styles, colors) {
 }
 
 // The long-press menu, a sheet from the bottom. The same choices, in the same order, as the web
-// page's bar on a message: reactions, Reply, Pin, Edit, Delete; and Copy text (a PC's mouse selects it).
+// page's bar on a message: reactions, Reply, Pin, Edit, Delete; and Copy text (a PC's mouse selects it) and
+// Save all, for several pictures and videos (a phone has no file names to click one after the other).
 // At its top, when it was sent (the web page shows a grouped message's time on hover).
-function MessageMenu({ message, canChange, onClose, onReact, onMoreReactions, onReply, onCopy, onPin, onEdit, onDelete }) {
+function MessageMenu({ message, canChange, onClose, onReact, onMoreReactions, onReply, onCopy, onSaveAll, onPin, onEdit, onDelete }) {
   const styles = useStyles(makeStyles);
+  const media = message.files.filter(isMedia);
   // A Modal covers the whole screen, navigation bar included, so the sheet leaves room for that
   // bar itself: insets.bottom is its height.
   const insets = useSafeAreaInsets();
@@ -352,6 +354,9 @@ function MessageMenu({ message, canChange, onClose, onReact, onMoreReactions, on
           </View>
           <MenuItem icon="reply" label="Reply" onPress={onReply} />
           {message.text ? <MenuItem icon="copy" label="Copy text" onPress={onCopy} /> : null}
+          {media.length > 1 ? (
+            <MenuItem icon="download" label={`Save all (${media.length})`} onPress={() => onSaveAll(media)} />
+          ) : null}
           {message.kind === null ? <MenuItem icon="pin" label={message.pinned ? 'Unpin' : 'Pin'} onPress={onPin} /> : null}
           {canChange && message.kind === null ? <MenuItem icon="pencil" label="Edit" onPress={onEdit} /> : null}
           {canChange ? <MenuItem icon="trash-2" label="Delete" onPress={onDelete} danger /> : null}
@@ -1055,6 +1060,15 @@ export default function ChatScreen({
     setMenuFor(null);
   }
 
+  // Save all (the long-press menu): a message's pictures and videos, into the phone's Download folder.
+  async function saveMedia(media) {
+    setMenuFor(null);
+    ToastAndroid.show(`Saving ${media.length} files…`, ToastAndroid.SHORT);
+    const saved = await saveAll(media);
+    if (saved === media.length) ToastAndroid.show(`Saved ${saved} files to Download`, ToastAndroid.SHORT);
+    else Alert.alert("Couldn't save them all", `${saved} of ${media.length} were saved to Download.`);
+  }
+
   function togglePin() {
     askToPin(connection, menuFor.id, !menuFor.pinned);
     setMenuFor(null);
@@ -1289,6 +1303,7 @@ export default function ChatScreen({
           }}
           onReply={startReply}
           onCopy={copyText}
+          onSaveAll={saveMedia}
           onPin={togglePin}
           onEdit={startEdit}
           onDelete={confirmDelete}

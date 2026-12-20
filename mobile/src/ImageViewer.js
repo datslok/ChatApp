@@ -1,13 +1,16 @@
-// A picture opened full screen (the web page's #viewer popup), with the phone's own way of looking
+// A picture or video opened full screen (the web page's #viewer popup), with the phone's own way of looking
 // closer: pinch to zoom, drag a zoomed picture around, double tap to zoom in or back out. With several
-// (a message's pictures), a swipe left or right goes to the next or previous one (the web's ‹ ›).
-// × or the back button closes it; download saves the picture in the phone's Download folder, share sends it on.
+// (a message's pictures and videos), a swipe left or right goes to the next or previous one (the web's ‹ ›).
+// × or the back button closes it; download saves it in the phone's Download folder, share sends it on.
+//
+// A video (VideoPage) plays at once, with our control bar right under it, and the screen may turn with the
+// phone. Sideways it fills the screen: the bars lie over it, and go away after a moment until a tap.
 //
 // Fingers are read by react-native-gesture-handler and the picture is moved by react-native-reanimated.
 // Their code runs on the UI thread (the one drawing the screen) rather than in JavaScript's own,
 // so the picture follows the fingers smoothly even while the chat is busy. Values the two share
 // are "shared values" (useSharedValue); functions that run there are marked 'worklet'.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, Alert, Image, Modal, Pressable, StyleSheet, Text, ToastAndroid, View, useWindowDimensions,
 } from 'react-native';
@@ -15,14 +18,19 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-g
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import Icon from './Icon';
 import { useStyles } from './theme';
 import { SERVER } from './config';
 import { downloadFile, saveFile, shareFile } from './files';
+import { VideoControls, VideoPicture, useVideo, videoSize } from './VideoPlayer';
 
 const MAX_ZOOM = 5;
 const DOUBLE_TAP_ZOOM = 2.5;
 const SWIPE = 80;  // how far (in px) a swipe must go to change pictures; less springs back
+const CONTROLS_FOR = 3000;  // ms: a sideways video's bars stay this long after the last touch
+const BAR_HEIGHT = 50;      // the bar on top, without the phone's own status bar
+const CONTROLS_HEIGHT = 80; // a video's control bar (VideoPlayer.js)
 
 // A number kept between low and high.
 function clamp(value, low, high) {
@@ -30,7 +38,8 @@ function clamp(value, low, high) {
   return Math.min(Math.max(value, low), high);
 }
 
-// files: the pictures ({id, filename, size}), index: the one to show first. onClose: closes the viewer.
+// files: the pictures and videos ({id, filename, size, video, audio}), index: the one to show first.
+// onClose: closes the viewer.
 // onJump (from the chat info screen's Media tab): a Jump button in the bar, to the message it came in.
 export default function ImageViewer({ files, index: start = 0, onClose, onJump }) {
   const styles = useStyles(makeStyles);
@@ -38,13 +47,57 @@ export default function ImageViewer({ files, index: start = 0, onClose, onJump }
   const [index, setIndex] = useState(start);
   const [busy, setBusy] = useState(null);  // "save" or "share" while that's downloading
   const file = files[index];
+  const window = useWindowDimensions();
+  const [screen, setScreen] = useState({ width: window.width, height: window.height });  // measured by onLayout
+  const isVideo = Boolean(file.video);
+
+  // While a video is open the app may turn with the phone, as far as its auto-rotate setting allows, and
+  // is upright again after (see CallParts.js, FocusView).
+  useEffect(() => {
+    if (!isVideo) return undefined;
+    ScreenOrientation.unlockAsync().catch(() => {});
+    return () => {
+      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+    };
+  }, [isVideo]);
+
+  // The bars of a sideways video lie over it: shown at first and after a tap, then hidden again.
+  const overVideo = isVideo && screen.width > screen.height;
+  const [barsShown, setBarsShown] = useState(true);
+  const timer = useRef(null);
+  function holdBars() {  // a finger is on them: they stay
+    clearTimeout(timer.current);
+  }
+  function hideBarsLater() {
+    clearTimeout(timer.current);
+    if (overVideo) timer.current = setTimeout(() => setBarsShown(false), CONTROLS_FOR);
+  }
+  function toggleBars() {
+    if (barsShown) holdBars();
+    else hideBarsLater();
+    setBarsShown(!barsShown);
+  }
+  useEffect(() => {
+    setBarsShown(true);
+    hideBarsLater();
+    return () => clearTimeout(timer.current);
+  }, [overVideo, file.id]);
+  // For both bars. (Hidden, they can't be touched. onTouchStart and onTouchEnd hear every touch inside,
+  // whichever button or slider takes it.)
+  const bars = {
+    pointerEvents: barsShown ? 'auto' : 'none',
+    onTouchStart: holdBars,
+    onTouchEnd: hideBarsLater,
+    onTouchCancel: hideBarsLater,
+  };
+  const fade = { opacity: barsShown ? 1 : 0 };
 
   // A swipe: one on or back, going round at the ends (like the web page's stepViewer).
   function step(by) {
     setIndex((now) => (now + by + files.length) % files.length);
   }
 
-  // Both first download the picture into the app's own storage (files.js), then hand it on.
+  // Both first download the file into the app's own storage (files.js), then hand it on.
   async function save() {
     if (busy) return;
     setBusy('save');
@@ -53,7 +106,7 @@ export default function ImageViewer({ files, index: start = 0, onClose, onJump }
       // A toast: Android's own little notice at the bottom, gone by itself after a moment.
       ToastAndroid.show(`Saved to Download as ${saved.name}`, ToastAndroid.SHORT);
     } catch (error) {
-      Alert.alert("Couldn't save the picture", error.message);
+      Alert.alert(`Couldn't save ${file.filename}`, error.message);
     } finally {
       setBusy(null);
     }
@@ -75,12 +128,26 @@ export default function ImageViewer({ files, index: start = 0, onClose, onJump }
     // statusBarTranslucent / navigationBarTranslucent: the black reaches behind the phone's bars.
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       {/* A Modal is a separate window on Android, so gestures need their own root inside it. */}
-      <GestureHandlerRootView style={styles.backdrop}>
-        {/* key: a new picture is a new ZoomablePicture, starting unzoomed with its own size. */}
-        <ZoomablePicture key={file.id} file={file} onStep={files.length > 1 ? step : null} />
+      <GestureHandlerRootView
+        style={styles.backdrop}
+        onLayout={(event) => setScreen({ width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height })}
+      >
+        {/* key: a new picture is a new ZoomablePicture, starting unzoomed with its own size (and a new
+            video a new player). */}
+        {isVideo ? (
+          <VideoPage
+            key={file.id} file={file} screen={screen} overVideo={overVideo} bars={bars} fade={fade}
+            onTap={overVideo ? toggleBars : null} onStep={files.length > 1 ? step : null}
+          />
+        ) : (
+          <ZoomablePicture key={file.id} file={file} onStep={files.length > 1 ? step : null} />
+        )}
 
         {/* The bar on top: "2 / 5", the file's name, download, share, close. Over the picture, below the status bar. */}
-        <View style={[styles.bar, { paddingTop: insets.top + 4 }]}>
+        <View
+          {...bars}
+          style={[styles.bar, fade, { paddingTop: insets.top + 4, paddingLeft: insets.left + 8, paddingRight: insets.right + 8 }]}
+        >
           {files.length > 1 ? <Text style={styles.count}>{index + 1} / {files.length}</Text> : null}
           <Text numberOfLines={1} style={styles.name}>{file.filename}</Text>
           {onJump ? (
@@ -88,18 +155,80 @@ export default function ImageViewer({ files, index: start = 0, onClose, onJump }
               <Text style={styles.jump}>Jump</Text>
             </Pressable>
           ) : null}
-          <Pressable onPress={save} hitSlop={8} style={styles.button}>
+          <Pressable onPress={save} hitSlop={8} style={styles.button} accessibilityLabel="Download">
             {busy === 'save' ? <ActivityIndicator color="#ffffff" /> : <Icon name="download" size={22} color="#ffffff" />}
           </Pressable>
-          <Pressable onPress={share} hitSlop={8} style={styles.button}>
+          <Pressable onPress={share} hitSlop={8} style={styles.button} accessibilityLabel="Share">
             {busy === 'share' ? <ActivityIndicator color="#ffffff" /> : <Icon name="share-2" size={22} color="#ffffff" />}
           </Pressable>
-          <Pressable onPress={onClose} hitSlop={8} style={styles.button}>
+          <Pressable onPress={onClose} hitSlop={8} style={styles.button} accessibilityLabel="Close">
             <Icon name="x" size={24} color="#ffffff" />
           </Pressable>
         </View>
       </GestureHandlerRootView>
     </Modal>
+  );
+}
+
+// One video. screen: the room there is, {width, height}. Upright: between the bar on top and the phone's
+// navigation bar, with its controls right under it; a tap plays or pauses. Sideways (overVideo): as big as
+// the whole screen, the controls over its bottom edge (bars and fade, from ImageViewer, hide them); a tap
+// shows or hides the bars (onTap), or plays it when it's paused. A swipe, anywhere but on the controls
+// (their sliders need it), goes to the next or previous one.
+function VideoPage({ file, screen, overVideo, bars, fade, onTap, onStep }) {
+  const styles = useStyles(makeStyles);
+  const insets = useSafeAreaInsets();
+  const video = useVideo(`/uploads/${encodeURIComponent(file.id)}`);
+  const above = overVideo ? 0 : insets.top + BAR_HEIGHT;
+  const below = overVideo ? 0 : insets.bottom;
+  const size = videoSize(video, {
+    width: screen.width,
+    height: screen.height - above - below - (overVideo ? 0 : CONTROLS_HEIGHT),
+  });
+
+  const x = useSharedValue(0);  // how far the finger has pulled the video sideways
+  // A new gesture each time: one can't be given to two GestureDetectors. activeOffsetX: it only starts
+  // after 15 px sideways, so a tap stays a tap.
+  const swipe = () => Gesture.Pan()
+    .enabled(onStep !== null)
+    .maxPointers(1)
+    .activeOffsetX([-15, 15])
+    .onUpdate((event) => {
+      x.value = event.translationX;
+    })
+    .onEnd((event) => {
+      if (Math.abs(event.translationX) > SWIPE) scheduleOnRN(onStep, event.translationX < 0 ? 1 : -1);
+      else x.value = withTiming(0);
+    });
+  const moved = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+
+  function tap() {
+    if (onTap && video.playing) onTap();
+    else video.playOrPause();
+  }
+
+  return (
+    <View style={[styles.stage, { paddingTop: above, paddingBottom: below }]}>
+      {/* The dark around the video can be swiped too. */}
+      <GestureDetector gesture={swipe()}>
+        <View style={styles.around} collapsable={false} />
+      </GestureDetector>
+      <GestureDetector gesture={swipe()}>
+        <Animated.View style={moved}>
+          <VideoPicture video={video} size={size} onPress={tap} surfaceType="textureView" />
+        </Animated.View>
+      </GestureDetector>
+      <View
+        {...bars}
+        style={[
+          { width: screen.width }, fade,
+          overVideo && [styles.controlsOver, { paddingLeft: insets.left, paddingRight: insets.right, paddingBottom: insets.bottom }],
+        ]}
+      >
+        <VideoControls video={video} audio={file.audio !== false} />
+      </View>
+      {video.natural ? null : <ActivityIndicator style={styles.loading} color="#ffffff" size="large" />}
+    </View>
   );
 }
 
@@ -260,9 +389,12 @@ const makeStyles = (colors, size) => StyleSheet.create({
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   picture: { width: '100%', height: '100%' },
   loading: { position: 'absolute' },
+  // (Its edges spelled out: StyleSheet.absoluteFill did nothing in RN 0.86, see Drawer.js.)
+  around: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  controlsOver: { position: 'absolute', left: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.4)' },
   bar: {
     position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 8, paddingBottom: 4, backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    paddingBottom: 4, backgroundColor: 'rgba(0, 0, 0, 0.4)',
   },
   count: { color: '#ffffff', fontSize: size(15), paddingLeft: 8 },
   name: { flex: 1, color: '#ffffff', fontSize: size(15), paddingHorizontal: 8 },

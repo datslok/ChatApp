@@ -84,7 +84,7 @@
       "items": [
         "Android: get the ChatApp app at chat.datslok.no/download (on your phone, the chat offers it in a popup too). Notifications for DMs, mentions and friend requests, calls that ring with the phone locked (Accept and Decline right there; Accept asks you to unlock first) and keep going in your pocket. It updates itself. Its Settings → Notifications: notifications on or off, the sound while it's open, and mute for a while",
         "Finding your way in the Android app: ☰ at the top left opens the channels, the Lounge, your DMs (+ starts a group) and your name at the bottom: tap your name for your status, ⚙️ next to it for Settings. 👥 at the top right shows who's in the chat. Tap a DM's or group's name at the top for its members, pictures, pins, links and files; the bell, 🔍 and 📌 next to it mute, search and show the pinned messages, ⋯ is a group's menu, the green phone calls",
-        "In the Android app, press and hold a message for its menu: react, reply, pin, edit, delete, copy the text. Tap someone's picture or name for their profile, hold it for the menu (message, call, friend, block). The + next to the text box sends photos, a new photo from the camera or any file; the smiley has the emoji and GIFs",
+        "In the Android app, press and hold a message for its menu: react, reply, pin, edit, delete, copy the text, save all its pictures and videos. Tap someone's picture or name for their profile, hold it for the menu (message, call, friend, block). The + next to the text box sends photos, a new photo from the camera or any file; the smiley has the emoji and GIFs",
         "On a bad connection the Android app reconnects by itself, and your messages wait until they're through: faded with \"Sending…\", or red with Retry and Delete if they can't get there",
         "In the Android app, a DM or mention in another chat shows a banner at the top: tap it to go there, swipe it up to put it away (turn it off in Settings → Notifications). The app's icon shows how many messages are waiting in its notifications (on Samsung phones, if the icon badges are set to show numbers)",
         "Links to the chat open in the Android app",
@@ -131,7 +131,9 @@
       "date": "2026-12-20",
       "items": [
         "📞 Leaving a call and joining again no longer makes you very quiet (on a PC). It was still happening after the last fix",
-        "📞 The Extra strong noise suppression now really works from the start of every call: often it only did after you left and joined again"
+        "📞 The Extra strong noise suppression now really works from the start of every call: often it only did after you left and joined again",
+        "🎬 In the Android app, videos now open full screen like pictures: swipe through a message's pictures and videos together, and turn your phone sideways to watch a video wide (if its auto-rotate is on)",
+        "💾 In the Android app you can download videos that were sent together: the download button is at the top when one is open. Or save everything at once: press and hold the message, then Save all"
       ]
     },
     {

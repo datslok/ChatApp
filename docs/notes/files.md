@@ -81,7 +81,7 @@ Since 2026-10-16, the user's wish: every video starts at 30% and remembers its o
 
 - Web: messages.js `videoVolume`/`saveVideoVolume`, kept in localStorage "videoVolumes" by file id or seasonal
   path. The season dialog uses it too.
-- Phone: VideoScreen.js, `video-volumes.json` by path, saved on close.
+- Phone: VideoPlayer.js, `video-volumes.json` by path, saved on close.
 - Both keep the newest 200.
 
 ### The phone
@@ -89,7 +89,7 @@ Since 2026-10-16, the user's wish: every video starts at 30% and remembers its o
 The phone uses expo-video (more in [phone-messages.md](phone-messages.md)):
 
 - `VideoAttachment` in MessageText.js shows the first frame with a play button.
-- A tap opens `src/VideoScreen.js`, a popup with our control bar right under the video (the user's wish:
+- A tap opens it in `src/ImageViewer.js`, full screen with our control bar right under the video (the user's wish:
   Android's full screen had its controls at the bottom of the screen).
 - A see-through Pressable lies over the VideoView, because the native view swallowed taps, so controls inside
   the message never worked.
@@ -125,7 +125,7 @@ Since 2026-10-19, the user's wish: the player greys out the volume of a silent v
   `attachments.audio IS NULL`.
 - `file_info` gives videos `"audio"` (unknown counts as true).
 - Web: video-player.js `setVideoAudio(frame, hasSound)` disables `.video-mute` and the volume slider.
-- Phone: VideoScreen's `audio` prop (MessageText.js and ChatInfoScreen.js pass `file.audio !== false`) fades
+- Phone: the `audio` prop of VideoPlayer.js's `VideoControls` (ImageViewer.js passes `file.audio !== false`) fades
   them, with pointerEvents "none".
 
 ### HEVC to H.264
