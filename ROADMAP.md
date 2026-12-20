@@ -94,7 +94,7 @@
     - [x] A volume slider for a screen share's sound (separate from the person's voice)
     - [x] Bug: a shared YouTube window went black after alt-tab: the browser's occlusion, not our code (workarounds: running.md)
     - [x] Bug: after 🖥️ stop, the PC went on capturing the window and its "sharing" bar stayed (voice.md)
-    - [x] Bug: very quiet after rejoining a call without a reload: the browser's automatic gain came and went (voice-mic.md)
+    - [x] Bug: very quiet after rejoining a call without a reload: Extra strong only started then (voice-mic.md)
 - [x] **20.** Appearance (Settings → Appearance, saved with your account)
     - [x] The colours as CSS variables, so themes can change them
     - [x] Saved on the server with the account (checked there), applied before the page is drawn

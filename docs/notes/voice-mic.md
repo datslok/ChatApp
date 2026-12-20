@@ -31,14 +31,26 @@ warns in the console. It also warns if the track's `getSettings().deviceId` isn'
 **The old microphone is stopped before the new one is asked for** (since 2026-12-15). While one is open, Chromium
 gives a new one on the same device the old one's clean-up, whatever is asked for (`getSettings()` tells).
 
-- Why: after a reload RNNoise stands in for Extra strong, with the browser's automatic gain on. The switch asked for
-  it off while the first was still open, so it stayed on. Only a rejoin without a reload really had it off, and a
-  quiet mic was suddenly very quiet (the user's girlfriend, 2026-12-15, normal again after a reload).
-- Measured in headless Edge 159, a fake quiet mic, first call / rejoin: -25.5 / -48.3 dB before, -48.5 / -48.6 after.
-  Changing the noise suppression in a call didn't change the gain either; now it does.
-- So sound judged in calls before this (Extra strong, its 6 dB boost) may have had the browser's gain under it.
-  If quiet mics are now too quiet in every call, look at `POST_GAIN_MAX_DB`.
 - If the new one doesn't open, the old one is gone too: in a call `openMic` shows "Connected, no microphone".
+
+**The filter is picked after the microphone has opened, and automatic gain is always on** (since 2026-12-20).
+
+- The bug: someone very quiet after leaving a call and rejoining without a reload, normal again after one
+  (2026-12-15 and 2026-12-20).
+- Why: `openMic` picked the filter before asking for the microphone, and `loadStrongFilter` only switches over when
+  one is open. With Extra strong's files cached, it was ready first, so nobody switched: the whole first call went
+  through RNNoise, with the browser's automatic gain. Only a rejoin really had Extra strong, then without that gain.
+- The fix of 2026-12-15 (stopping the old microphone first) missed this: its test had a stand-in for the filter that
+  always came after the microphone.
+- So sound judged in calls between 2026-11-23 and 2026-12-20 was probably often RNNoise's.
+- Measured in headless Edge 159 with the real filter, Windows' text-to-speech as a fake mic, the voice as sent:
+
+  | Voice at the mic | On | Extra strong without the gain | Extra strong now |
+  |---|---|---|---|
+  | Quiet (-48 dB) | -19.5 dB | -76.8 dB (taken for noise) | -20.1 dB |
+  | Normal (-30 dB) | -19.7 dB | -23.2 dB | -20.1 dB |
+
+  A rejoin measures the same as the first call, whether the microphone opens at once or after 1.5 s.
 
 ## The low cut
 
@@ -141,9 +153,9 @@ voice.js, "Extra strong":
 - Medium became the default the same day, after the user tried it in a call ("works great"). Strong was
   the default for a few hours, and voiceSettings is saved whole, so a saved "strong" switches to Medium once
   per browser (the `strengthUpgraded` marker, like `noiseUpgraded`).
-- `postGain`: its leveller after the filter, with the browser's `autoGainControl` off. Automatic gain works before
-  any of our filters, so in pauses it turned the background up for them to fight ("pumping"). RNNoise still has
-  the browser's.
+- `postGain`: its leveller after the filter, on top of the browser's `autoGainControl` (off with Extra strong until
+  2026-12-20, so that it wouldn't turn the background up in pauses, "pumping"; but see "Choosing the microphone").
+  - It aims for -21 dB (`POST_GAIN_TARGET_DB`; the package's default is -23), which makes it as loud as On.
   - Its most boost is 6 dB (`POST_GAIN_MAX_DB`, since 2026-11-26; the package's default is 15). It only moves
     0.05 dB per 10 ms frame (5 dB/s) and only on frames above -45 dB, so quiet sounds in pauses (breaths, "mm")
     raised it, and the first words after a pause came through booming until it caught up (heard by the user's

@@ -169,8 +169,8 @@ function makeLowCut(context) {
 // like dropouts and a metallic background), and 45 dB in pauses, where a gate of its own takes over.
 // That gate holds your voice back 30 ms so it's already open when a word starts. A sound must last
 // 20 ms (2 frames) to count as speech there, which a key click doesn't. Then its own leveller
-// ("postGain") evens out your volume, instead of the browser's automatic gain, which works before
-// any filter and turned the background up in every pause ("pumping"; see openMic).
+// ("postGain") evens out what's left of the differences: the browser's automatic gain, before any
+// filter, does most of that (see openMic).
 //
 // It takes a while to download the first time: RNNoise ("On") works meanwhile, and openMic switches
 // over once it's there. If it can't load, or this computer can't keep up, "On" is used instead.
@@ -186,6 +186,7 @@ const STRONG_LEVELS = {
 };
 const STRONG_FILES = "/workadventure-ns-0.2.0/";
 const POST_GAIN_MAX_DB = 6;  // the most its leveller may turn you up (the package's default: 15)
+const POST_GAIN_TARGET_DB = -21;  // where it aims (the package's: -23): as loud as "On", measured
 let strongFilter = null;   // {node, dispose, level} once it's made (it lives in the audio engine), or null
 let strongLoading = false; // its files are on their way
 let strongProblem = null;  // why it can't be used until the page reloads: "failed" or "slow"
@@ -229,10 +230,10 @@ async function makeStrongFilter({ context, micGain }) {
     wasmUrl: STRONG_FILES + "df_bg.wasm",
     modelUrl: STRONG_FILES + "DeepFilterNet3_onnx.tar.gz",
     minSpeechFrames: 2,  // a sound must last 20 ms to open its pause gate: key clicks are shorter
-    // Its leveller, after the filter (the browser's is off with it, see openMic). Its own settings,
-    // except the most it may turn you up: 6 dB instead of 15. It only moves 5 dB a second, so after
-    // a pause it was often still turned far up, and the first words came through booming.
-    postGain: { maxGainDb: POST_GAIN_MAX_DB },
+    // Its leveller, after the filter. Its own settings, except the target and the most it may turn you
+    // up: 6 dB instead of 15. It only moves 5 dB a second, so after a pause it was often still turned
+    // far up, and the first words came through booming.
+    postGain: { maxGainDb: POST_GAIN_MAX_DB, targetDb: POST_GAIN_TARGET_DB },
     onOverload: () => giveUpStrong("slow"),  // this computer can't keep up (it measures itself)
   });
   // "ready" once the model is running inside the audio engine (a moment after this). Until then it lets
@@ -315,25 +316,28 @@ async function openMic() {
   await context.resume();  // an AudioContext starts paused until the page has been clicked
   // "Extra strong" uses DeepFilterNet once it's there (RNNoise until then, or if it can't be used).
   // Any other choice lets go of it, so it doesn't keep running.
-  const choice = voiceSettings.noiseSuppression;
-  if (choice === "strong") loadStrongFilter(nodes);
+  if (voiceSettings.noiseSuppression === "strong") loadStrongFilter(nodes);
   else dropStrongFilter();
-  const useStrong = choice === "strong" && strongFilter !== null;
-  // "On" uses RNNoise (if it loaded), and then not the browser's own suppression as well: two
-  // filters in a row can make voices sound watery. "Light" is the browser's own only.
-  const useRnnoise = !useStrong && (choice === "on" || choice === "strong") && denoiser !== null;
+  // Which AI filter the microphone goes through now, or null for none. "On" uses RNNoise (if it
+  // loaded), and then not the browser's own suppression as well: two filters in a row can make voices
+  // sound watery. "Light" is the browser's own only.
+  const aiFilter = () => {
+    const choice = voiceSettings.noiseSuppression;
+    if (choice === "strong" && strongFilter) return strongFilter.node;
+    return choice === "on" || choice === "strong" ? denoiser : null;
+  };
   const audio = {
     // The browser's own clean-up: no echo of the others from your speakers, an even volume,
     // and (unless it's off or an AI filter does it) less steady background noise like fans and hum.
-    // The even volume ("automatic gain") works before our filters, so in pauses it turns the
-    // background up for them to fight. With DeepFilterNet its own leveller does that job after it.
+    // The even volume ("automatic gain") is always on: without it a quiet microphone is some 20 dB
+    // quieter, and nobody should change in loudness with the filter they get.
     echoCancellation: true,
-    noiseSuppression: choice !== "off" && !useStrong && !useRnnoise,
-    autoGainControl: !useStrong,
+    noiseSuppression: voiceSettings.noiseSuppression !== "off" && !aiFilter(),
+    autoGainControl: true,
   };
   // Another microphone open (Extra strong taking over, or a changed setting): stop it before asking for
   // the new one. While one is open, Edge (Chromium) gives the new one the old one's clean-up, whatever we
-  // ask for, so the automatic gain stayed on after a reload and was only really off on a rejoin.
+  // ask for.
   if (micStream) {
     for (const track of micStream.getTracks()) track.stop();
   }
@@ -351,8 +355,10 @@ async function openMic() {
   // The microphone → the low cut (see above) → the chosen noise suppression (or straight to the volume).
   // The low cut stays in the engine between microphones, so first let go of where it led last time.
   micSource.connect(lowCut.input);
+  // Which filter is decided here, not before the microphone opened: that takes a moment, and Extra
+  // strong often got ready during it. (Decided before, the whole first call went through RNNoise.)
   lowCut.output.disconnect();
-  lowCut.output.connect(useStrong ? strongFilter.node : useRnnoise ? denoiser : micGain);
+  lowCut.output.connect(aiFilter() ?? micGain);
   listDevices();  // now that we may use the microphone, the browser tells us the devices' names
 }
 

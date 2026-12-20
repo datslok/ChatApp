@@ -128,6 +128,13 @@
   ],
   "changes": [
     {
+      "date": "2026-12-20",
+      "items": [
+        "📞 Leaving a call and joining again no longer makes you very quiet (on a PC). It was still happening after the last fix",
+        "📞 The Extra strong noise suppression now really works from the start of every call: often it only did after you left and joined again"
+      ]
+    },
+    {
       "date": "2026-12-15",
       "items": [
         "📞 Stopping a screen share with the 🖥️ button on a PC now really ends it: the \"is sharing a window\" bar used to stay on your screen. (The others in the call had already stopped seeing your screen)",
