@@ -126,6 +126,8 @@ autolinked from `modules/`).
 - While a video is open the app turns with the phone (expo-screen-orientation, like a call's big tile: FocusView
   in phone-calls.md); a picture is always upright. Sideways the video fills the screen, with the bars over it for 3 s after a
   touch; a tap shows or hides them, or plays a paused video. Upright, a tap plays or pauses.
+- The viewer is drawn by the screen (ChatScreen, the chat info screen's ListTab), never by a message or tile: those
+  are list rows, and turned sideways the list is so short that it dropped the row, and the viewer closed (2026-12-20).
 - The swipe covers the video and the dark around it, not the controls, whose sliders need the finger. The video is a
   textureView so that it follows the finger.
 

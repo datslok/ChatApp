@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import Icon from './Icon';
+import ImageViewer from './ImageViewer';
 import MessageText, { Attachments, CustomEmoji, LinkPreview, formatSize, isMedia } from './MessageText';
 import ChatInfoScreen from './ChatInfoScreen';
 import { askToPin } from './MessageCard';
@@ -152,8 +153,9 @@ function Flash() {
 
 // flash: a number while it should light up (a new number lights it up again).
 // onJump(messageId): go to a message in this chat (the reply's quote). onProfile(id), onUserMenu(id):
-// a tap on the picture or name opens their profile, a long press the user menu.
-function Message({ message, grouped, connection, isBlocked, flash, onShow, onLongPress, onJump, onProfile, onUserMenu }) {
+// a tap on the picture or name opens their profile, a long press the user menu. onView(files, index): opens
+// the viewer.
+function Message({ message, grouped, connection, isBlocked, flash, onShow, onLongPress, onJump, onProfile, onUserMenu, onView }) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const { users, roles, emoji, me } = connection;
@@ -223,7 +225,10 @@ function Message({ message, grouped, connection, isBlocked, flash, onShow, onLon
           <MessageText text={message.text} users={users} emoji={emoji} edited={message.edited_at} note={note} onMention={onProfile} />
         ) : null}
         {message.files.length > 0 ? (
-          <Attachments files={message.files} sender={message.user_id === me.id ? null : name} onLongPress={() => onLongPress(message)} />
+          <Attachments
+            files={message.files} sender={message.user_id === me.id ? null : name}
+            onLongPress={() => onLongPress(message)} onView={onView}
+          />
         ) : null}
         {message.preview ? <LinkPreview preview={message.preview} /> : null}
         {message.reactions.length > 0 ? (
@@ -459,6 +464,7 @@ export default function ChatScreen({
   const { colors } = useTheme();
   const { current, messages, users, roles, me, lastRead, more, blocked } = connection;
   const [menuFor, setMenuFor] = useState(null);    // the message whose menu is open
+  const [viewing, setViewing] = useState(null);    // the viewer, while open: {files, index} (see Attachments)
   const [replyTo, setReplyTo] = useState(null);    // the message we're replying to
   const [editing, setEditing] = useState(null);    // the message we're editing
   const [cursor, setCursor] = useState(0);         // where the cursor is in the text box
@@ -852,6 +858,7 @@ export default function ChatScreen({
   // (And the cursor goes to the end of that chat's own text.)
   useEffect(() => {
     fromShare.current = null;
+    setViewing(null);
     setCursor(draft.length);
     setJump((now) => (now?.chat === current ? now : null));  // (on the way to a message in the chat we left: forget it)
   }, [current]);
@@ -1113,6 +1120,7 @@ export default function ChatScreen({
         onJump={(id) => jumpTo(current, id)}
         onProfile={onProfile}
         onUserMenu={onUserMenu}
+        onView={(files, index) => setViewing({ files, index })}
       />
     );
   }
@@ -1290,6 +1298,8 @@ export default function ChatScreen({
       {attachMenu ? (
         <AttachMenu onClose={() => setAttachMenu(false)} onPhotos={pickPhotos} onCamera={takePhoto} onFiles={pickFiles} />
       ) : null}
+
+      {viewing ? <ImageViewer files={viewing.files} index={viewing.index} onClose={() => setViewing(null)} /> : null}
 
       {menuFor ? (
         <MessageMenu

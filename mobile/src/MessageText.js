@@ -5,7 +5,6 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useMemo, useState } from 'react';
 import { Alert, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { getCookie } from '../modules/cookies';
-import ImageViewer from './ImageViewer';
 import Icon from './Icon';
 import MathView from './MathView';
 import { useStyles, useTheme } from './theme';
@@ -301,13 +300,15 @@ export const isMedia = (file) => file.image || file.video;
 // A message's files (the web page's makeAttachments): its pictures and videos first (one on its own as
 // big as it may be, several as a MediaGrid), then each other file's name. sender: who sent it (their
 // name), or null for us. onLongPress: the message's menu (a tap target inside the message would
-// otherwise take the touch).
-export function Attachments({ files, sender, onLongPress }) {
+// otherwise take the touch). onView(files, index): a picture or video was tapped, open the viewer. (Not
+// drawn here: a message is a row of a list, which drops rows that no longer fit, as when the phone is
+// turned sideways, and the viewer went with its row.)
+export function Attachments({ files, sender, onLongPress, onView }) {
   const media = files.filter(isMedia);
   return (
     <View>
-      {media.length === 1 ? <Attachment file={media[0]} sender={sender} onLongPress={onLongPress} /> : null}
-      {media.length > 1 ? <MediaGrid media={media} onLongPress={onLongPress} /> : null}
+      {media.length === 1 ? <Attachment file={media[0]} sender={sender} onLongPress={onLongPress} onView={onView} /> : null}
+      {media.length > 1 ? <MediaGrid media={media} onLongPress={onLongPress} onView={onView} /> : null}
       {files.filter((file) => !isMedia(file)).map((file) => (
         <FileAttachment key={file.id} file={file} sender={sender} onLongPress={onLongPress} />
       ))}
@@ -317,18 +318,14 @@ export function Attachments({ files, sender, onLongPress }) {
 
 // One picture or video on its own: a picture is shown (at most 400 x 300) and a tap opens it full
 // screen; a video gets its first picture with a play button.
-function Attachment({ file, sender, onLongPress }) {
+function Attachment({ file, sender, onLongPress, onView }) {
   const styles = useStyles(makeStyles);
-  const [viewing, setViewing] = useState(false);
-  if (file.video) return <VideoAttachment file={file} sender={sender} onLongPress={onLongPress} />;
+  if (file.video) return <VideoAttachment file={file} sender={sender} onLongPress={onLongPress} onView={onView} />;
   return (
-    <>
-      <FittedImage
-        uri={pictureUri(file, 400)} maxWidth={400} maxHeight={300}
-        style={styles.attachmentImage} onPress={() => setViewing(true)} onLongPress={onLongPress}
-      />
-      {viewing ? <ImageViewer files={[file]} onClose={() => setViewing(false)} /> : null}
-    </>
+    <FittedImage
+      uri={pictureUri(file, 400)} maxWidth={400} maxHeight={300}
+      style={styles.attachmentImage} onPress={() => onView([file], 0)} onLongPress={onLongPress}
+    />
   );
 }
 
@@ -339,10 +336,9 @@ function Attachment({ file, sender, onLongPress }) {
 // player each). A tap opens the viewer, which swipes through all of them.
 const GRID_GAP = 4;
 
-function MediaGrid({ media, onLongPress }) {
+function MediaGrid({ media, onLongPress, onView }) {
   const styles = useStyles(makeStyles);
   const [room, setRoom] = useState(400);  // how wide it may be here
-  const [viewing, setViewing] = useState(null);  // which one is open in the viewer (its place in `media`)
   const width = Math.min(room, 400);
   const count = media.length;
   const halves = count === 2 || count === 4;
@@ -359,7 +355,7 @@ function MediaGrid({ media, onLongPress }) {
             <Pressable
               key={file.id}
               style={({ pressed }) => [styles.gridTile, tile, pressed && styles.attachmentPressed]}
-              onPress={() => setViewing(index)}
+              onPress={() => onView(media, index)}
               onLongPress={onLongPress}
             >
               {file.video ? (
@@ -375,7 +371,6 @@ function MediaGrid({ media, onLongPress }) {
           );
         })}
       </View>
-      {viewing !== null ? <ImageViewer files={media} index={viewing} onClose={() => setViewing(null)} /> : null}
     </View>
   );
 }
@@ -388,7 +383,7 @@ function MediaGrid({ media, onLongPress }) {
 // expo-video's player (Android's ExoPlayer) downloads with its own HTTP client, which doesn't send
 // React Native's login cookie, so we give it the cookie as a header (modules/cookies). It fetches the
 // video in pieces as it plays; until play is pressed, only enough for the first picture.
-function VideoAttachment({ file, sender, onLongPress }) {
+function VideoAttachment({ file, sender, onLongPress, onView }) {
   const styles = useStyles(makeStyles);
   // useMemo: the same source object at every redraw (a new one would make a new player).
   const source = useMemo(() => {
@@ -396,7 +391,6 @@ function VideoAttachment({ file, sender, onLongPress }) {
     return { uri: `${SERVER}/uploads/${encodeURIComponent(file.id)}`, headers: cookie ? { Cookie: cookie } : undefined };
   }, [file.id]);
   const player = useVideoPlayer(source);  // one player per video message, for its first picture; never plays
-  const [watching, setWatching] = useState(false);  // the viewer is open (with a player of its own)
   const [natural, setNatural] = useState(null);  // the video's own {width, height}, once it has loaded
   const [room, setRoom] = useState(400);          // how wide it may be here
   useEventListener(player, 'sourceLoad', ({ availableVideoTracks }) => {
@@ -425,7 +419,7 @@ function VideoAttachment({ file, sender, onLongPress }) {
               heard of them. */}
           <Pressable
             style={[styles.videoCover, size]}
-            onPress={() => setWatching(true)}
+            onPress={() => onView([file], 0)}
             onLongPress={onLongPress}
           >
             <View style={styles.playButton}>
@@ -435,7 +429,6 @@ function VideoAttachment({ file, sender, onLongPress }) {
         </View>
       </View>
       <FileAttachment file={file} sender={sender} onLongPress={onLongPress} />
-      {watching ? <ImageViewer files={[file]} onClose={() => setWatching(false)} /> : null}
     </View>
   );
 }

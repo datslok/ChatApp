@@ -93,6 +93,7 @@ function PinsTab({ connection, onJump, onUserMenu }) {
 // Media, Links or Files: the server's batches, kept up to date while open.
 function ListTab({ tab, connection, onJump, onUserMenu }) {
   const styles = useStyles(makeStyles);
+  const [viewing, setViewing] = useState(null);  // the picture or video open in the viewer: {file, message}
   const [items, setItems] = useState(null);  // the messages shown, newest first; null: the first batch is on its way
   // Where the next batch starts (the server's "oldest"), whether there may be more, the `before` of the
   // question on its way (undefined: none): refs, as the watcher below is made once and reads them later.
@@ -149,16 +150,27 @@ function ListTab({ tab, connection, onJump, onUserMenu }) {
     // A square per picture or video (a message can have several, and other files too).
     const tiles = items.flatMap((message) => message.files.filter(isMedia).map((file) => ({ file, message })));
     return (
-      <FlatList
-        data={tiles}
-        numColumns={3}
-        keyExtractor={(tile) => tile.file.id}
-        contentContainerStyle={styles.grid}
-        columnWrapperStyle={styles.gridRow}
-        onEndReached={more}
-        onEndReachedThreshold={1}
-        renderItem={({ item }) => <MediaTile file={item.file} message={item.message} onJump={onJump} />}
-      />
+      <>
+        <FlatList
+          data={tiles}
+          numColumns={3}
+          keyExtractor={(tile) => tile.file.id}
+          contentContainerStyle={styles.grid}
+          columnWrapperStyle={styles.gridRow}
+          onEndReached={more}
+          onEndReachedThreshold={1}
+          renderItem={({ item }) => <MediaTile file={item.file} onPress={() => setViewing(item)} />}
+        />
+        {viewing ? (
+          <ImageViewer
+            files={[viewing.file]} onClose={() => setViewing(null)}
+            onJump={() => {
+              setViewing(null);
+              onJump(viewing.message.id);
+            }}
+          />
+        ) : null}
+      </>
     );
   }
   // Links: a row per link (a message can have several); Files: a row per file (that too).
@@ -190,31 +202,23 @@ function ListTab({ tab, connection, onJump, onUserMenu }) {
 }
 
 // A picture, cut to a square, or a video's square with ▶ (phone reason: no first frame, as a player per
-// square would be heavy). A tap opens it full screen, with Jump.
-function MediaTile({ file, message, onJump }) {
+// square would be heavy). A tap opens it full screen, with Jump (drawn by ListTab: see MessageText.js, Attachments).
+function MediaTile({ file, onPress }) {
   const styles = useStyles(makeStyles);
   const screen = useWindowDimensions();
-  const [open, setOpen] = useState(false);
   const side = (screen.width - 16 * 2 - 4 * 2) / 3;  // three a row: the screen less the padding and gaps
-  const jump = () => {
-    setOpen(false);
-    onJump(message.id);
-  };
   return (
-    <>
-      <Pressable onPress={() => setOpen(true)} style={({ pressed }) => [styles.tile, { width: side, height: side }, pressed && styles.tilePressed]}>
-        {file.video ? (
-          <Icon name="play" size={32} color="#ffffff" />
-        ) : (
-          // resizeMethod "resize": decoded at about the square's size, not the photo's (MessageText.js, FittedImage).
-          <Image
-            source={{ uri: pictureUri(file, COVER_FACTOR * side) }}
-            style={{ width: side, height: side }} resizeMode="cover" resizeMethod="resize"
-          />
-        )}
-      </Pressable>
-      {open ? <ImageViewer files={[file]} onClose={() => setOpen(false)} onJump={jump} /> : null}
-    </>
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.tile, { width: side, height: side }, pressed && styles.tilePressed]}>
+      {file.video ? (
+        <Icon name="play" size={32} color="#ffffff" />
+      ) : (
+        // resizeMethod "resize": decoded at about the square's size, not the photo's (MessageText.js, FittedImage).
+        <Image
+          source={{ uri: pictureUri(file, COVER_FACTOR * side) }}
+          style={{ width: side, height: side }} resizeMode="cover" resizeMethod="resize"
+        />
+      )}
+    </Pressable>
   );
 }
 
